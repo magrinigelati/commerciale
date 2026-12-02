@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#23408f">
+<title>Dépliant Magrini</title>
+<meta property="og:title" content="Dépliant Magrini">
+<meta property="og:description" content="I dépliant Magrini da sfogliare e scaricare.">
+<meta property="og:image" content="https://www.magrinigelati.it/commerciale/img/anteprima-v2.jpg">
+<link rel="icon" type="image/png" sizes="32x32" href="../img/favicon-32.png?v=2">
+<style>
+:root{--bg:#f2f5fb;--surface:#fff;--ink:#14213d;--muted:#5a6785;--line:#d6dff0;--ice:#e3eaf8;--accent:#23408f;--accent-ink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1730;--surface:#18234a;--ink:#eef2fb;--muted:#a9b4d0;--line:#2c3a6b;--ice:#22305e;--accent:#f2b705;--accent-ink:#14213d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:16px;line-height:1.4}
+header{background:#23408f;color:#fff;padding:14px 16px}
+header .in{max-width:1000px;margin:0 auto;display:flex;align-items:center;gap:12px}
+header img{width:54px;height:54px;border-radius:10px;background:#fff;object-fit:contain}
+header h1{margin:0;font-size:21px;line-height:1.15}
+header p{margin:2px 0 0;font-size:13px;opacity:.85}
+main{max-width:1000px;margin:0 auto;padding:16px}
+.tutti{display:inline-block;margin:0 0 14px;color:var(--ink);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.cop{display:block;width:100%;aspect-ratio:3/4;background:#eef1f7;border-bottom:1px solid var(--line);position:relative}
+.cop img{width:100%;height:100%;object-fit:contain;display:block}
+.cop span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:30px;color:#8a96b3}
+.card b{display:block;padding:10px 10px 0;font-size:15px;line-height:1.25;overflow-wrap:anywhere}
+.btns{display:flex;gap:6px;margin:auto 10px 10px;padding-top:10px}
+.btn{flex:1 1 0;border:0;border-radius:10px;padding:10px 6px;font:inherit;font-size:14px;font-weight:600;text-align:center;text-decoration:none;background:var(--ice);color:var(--ink);cursor:pointer}
+.btn.main{background:var(--accent);color:var(--accent-ink)}
+.uno{max-width:340px;margin:0 auto}
+.vuoto{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:28px 16px;text-align:center;color:var(--muted)}
+footer{max-width:1000px;margin:10px auto 28px;padding:0 16px;color:var(--muted);font-size:13px}
+footer a{color:inherit}
+</style>
+</head>
+<body>
+<header><div class="in"><img src="../img/logo-magrini.jpg" alt="Magrini"><div><h1 id="tit">Dépliant Magrini</h1><p>Da sfogliare, scaricare e stampare</p></div></div></header>
+<main><div id="app"><div class="vuoto">Carico i dépliant…</div></div></main>
+<footer>Magrini R. &amp; Ceci G. snc · Via Norvegia, 5 · Roseto degli Abruzzi (TE) · tel. 085 8941066 · <a href="https://www.magrinigelati.it">www.magrinigelati.it</a></footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+// Pagina pubblica: mostra solo i documenti che l'ufficio ha segnato come "link pubblico" nel portale commerciale.
+// La chiave qui sotto è quella pubblica del progetto (la stessa del portale): da sola fa leggere soltanto quei documenti.
+const sb=supabase.createClient('https://gzdpxvzenxfpoikrmknt.supabase.co','sb_publishable_WpkN9i7kxuDtPJTgMlIDJA_5HgvZpuH',{auth:{persistSession:false,autoRefreshToken:false}});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const slug=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9.]+/g,'-').replace(/^-|-$/g,'').slice(0,60)||'file';
+const copDi=p=>'copertine/'+p+'.webp';
+const nomeDi=d=>slug(d.titolo)+((d.percorso.match(/\.[a-z0-9]{2,5}$/i)||[''])[0].toLowerCase());
+const app=document.getElementById('app'),Q=new URLSearchParams(location.search);
+const vuoto=t=>{app.innerHTML=`<div class="vuoto">${t}</div>`};
+(async()=>{
+  let docs;
+  try{const {data,error}=await sb.from('documenti').select('id,titolo,categoria,percorso,ordine').eq('pubblico',true).order('ordine').order('titolo');if(error)throw error;docs=data||[]}
+  catch(e){return vuoto('Non riesco a caricare i dépliant in questo momento. Riprova tra poco.')}
+  const tutti=docs.length;let solo=false;
+  if(Q.get('d')){const x=docs.filter(d=>String(d.id)===Q.get('d'));if(x.length){docs=x;solo=true}}
+  else if(Q.get('c')){const x=docs.filter(d=>d.categoria===Q.get('c'));if(x.length)docs=x}
+  if(!docs.length)return vuoto('Al momento non ci sono dépliant disponibili.');
+  const urls={};
+  try{const {data}=await sb.storage.from('documenti').createSignedUrls(docs.map(d=>d.percorso).concat(docs.map(d=>copDi(d.percorso))),6*3600);(data||[]).forEach(x=>{if(x.signedUrl)urls[x.path]=x.signedUrl})}catch(e){}
+  if(solo){document.title=docs[0].titolo+' · Magrini';document.getElementById('tit').textContent=docs[0].titolo}
+  app.innerHTML=(solo&&tutti>1?`<a class="tutti" href="./">‹ Vedi tutti i dépliant</a>`:'')+
+    `<div class="grid${solo?' uno':''}"${solo?' style="display:block"':''}>${docs.map(d=>{const u=urls[d.percorso]||'#',c=urls[copDi(d.percorso)];
+      return `<div class="card"><a class="cop" href="${esc(u)}" target="_blank" rel="noopener" aria-label="Apri ${esc(d.titolo)}">${c?`<img src="${esc(c)}" alt="" loading="lazy">`:'<span>PDF</span>'}</a>
+        <b>${esc(d.titolo)}</b><div class="btns"><a class="btn main" href="${esc(u)}" target="_blank" rel="noopener">Apri</a><button class="btn" data-dl="${d.id}">Scarica</button></div></div>`}).join('')}</div>`;
+  app.querySelectorAll('[data-dl]').forEach(b=>b.onclick=async()=>{const d=docs.find(x=>x.id==b.dataset.dl);b.disabled=true;b.textContent='Preparo…';
+    try{const {data,error}=await sb.storage.from('documenti').createSignedUrl(d.percorso,600,{download:nomeDi(d)});if(error)throw error;location.href=data.signedUrl}
+    catch(e){window.open(urls[d.percorso],'_blank')}
+    setTimeout(()=>{b.disabled=false;b.textContent='Scarica'},1500)});
+})();
+</script>
+</body>
+</html>
