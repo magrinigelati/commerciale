@@ -2378,14 +2378,18 @@ async function renderHome(v){
     <button class="tile big" data-go="fam"><b>Effettua un ordine</b><span>${righe?`Hai un carico in corso: ${righe} ${righe===1?'riga':'righe'}`:'Foglio di carico / presa ordini'}</span></button>
     <button class="tile" data-go="ord"><b>I miei ordini</b><span>Ultimi 31 giorni, con PDF da condividere</span></button>
     ${ME.magazzino?`<button class="tile" data-go="mag"><b>Magazzino</b> <span class="nov">novità</span><span>Giacenze, carico da ordine, scarico</span></button>`:''}
-    <button class="tile" data-go="foto"><b>Foto prodotti</b><span>Per famiglia, da scaricare o condividere</span></button>
-    <div id="hdoc" style="display:contents"></div>
+    <div id="hdoc" style="display:contents"><button class="tile" data-go="foto"><b>Foto prodotti</b><span>Per famiglia, da scaricare o condividere</span></button></div>
     ${catAbilitato()?`<button class="tile cat" data-go="cat"><b>Crea il catalogo per il tuo cliente</b> <span class="nov">novità</span><span>Inserisci il logo del cliente, i prodotti scelti ed i suoi prezzi al pubblico: crea il PDF o un file immagine da stampare o condividere</span></button>`:''}
     ${['ufficio','admin'].includes(ME.ruolo)?'<button class="tile uff" data-go="uff"><b>Ufficio</b><span>Ordini ricevuti, account, documenti</span></button>':''}
    </div>`;
   v.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
   try{const docs=await leggiDocumenti();const G=gruppi(docs);const h=$('#hdoc');if(!h)return;
-    h.innerHTML=G.map(([c,ds])=>`<button class="tile doc" data-c="${esc(c)}"><b>${esc(c)}</b><span>${ds.length} ${ds.length===1?'documento':'documenti'}</span></button>`).join('');
+    // "Foto prodotti" sta subito dopo la cartella dei depliant; se quella cartella non c'è, resta prima delle cartelle
+    const foto='<button class="tile" data-go="foto"><b>Foto prodotti</b><span>Per famiglia, da scaricare o condividere</span></button>';
+    const T=G.map(([c,ds])=>`<button class="tile doc" data-c="${esc(c)}"><b>${esc(c)}</b><span>${ds.length} ${ds.length===1?'documento':'documenti'}</span></button>`);
+    const k=G.findIndex(([c])=>/d[eèé]pliant/i.test(c));if(k>=0)T.splice(k+1,0,foto);else T.unshift(foto);
+    h.innerHTML=T.join('');
+    h.querySelector('[data-go="foto"]').onclick=()=>go('foto');
     h.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{docCart=b.dataset.c;docDaHome=true;go('doc')})}catch(e){}
 }
 
