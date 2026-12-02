@@ -2150,16 +2150,19 @@ function gruppi(docs){const g={};docs.forEach(d=>(g[d.categoria]=g[d.categoria]|
   return Object.keys(g).sort((a,b)=>o(a)-o(b)||a.localeCompare(b)).map(c=>[c,g[c]])}
 async function riscrivi(G){for(let i=0;i<G.length;i++)for(let j=0;j<G[i][1].length;j++){const d=G[i][1][j],n=i*1000+j;if(d.ordine!==n){const {error}=await sb.from('documenti').update({ordine:n}).eq('id',d.id);if(error)throw error}}}
 let docCart=null,docDaHome=false;
+// pulsante unico: manda il link della pagina pubblica intera (tutti i documenti che l'ufficio ha reso pubblici)
+const cardPub=docs=>docs.some(d=>d.pubblico)?`<div class="card" style="margin-bottom:12px"><b>Da girare ai clienti</b><p class="note" style="margin:4px 0 10px">Un link solo con tutti i documenti per i clienti: li aprono e li scaricano senza accesso.</p><button class="btn main" id="pub-tutti">Invia il link</button></div>`:'';
 async function renderDoc(v){
   v.innerHTML='<div class="empty">Carico i documenti…</div>';
   let docs;try{docs=await leggiDocumenti()}catch(e){v.innerHTML='<div class="empty">Non riesco a leggere i documenti. Riprova tra poco.</div>';return}
   if(!docs.length){v.innerHTML='<div class="empty">Non ci sono ancora documenti.</div>';return}
   const G=gruppi(docs);
   if(docCart===null||!G.some(([c])=>c===docCart)){
-    v.innerHTML=`<div class="lbl">Documenti</div><div class="fams">${G.map(([c,ds])=>`<button class="fam" data-c="${esc(c)}"><b>${esc(c)}</b><span>${ds.length} ${ds.length===1?'file':'file'}</span></button>`).join('')}</div>`;
-    v.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{docCart=b.dataset.c;nav();renderDoc(v);window.scrollTo(0,0)});return}
+    v.innerHTML=`${cardPub(docs)}<div class="lbl">Documenti</div><div class="fams">${G.map(([c,ds])=>`<button class="fam" data-c="${esc(c)}"><b>${esc(c)}</b><span>${ds.length} ${ds.length===1?'file':'file'}</span></button>`).join('')}</div>`;
+    v.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{docCart=b.dataset.c;nav();renderDoc(v);window.scrollTo(0,0)});
+    if($('#pub-tutti'))$('#pub-tutti').onclick=e=>inviaLink('Documenti Magrini',PUB_URL,e.currentTarget);return}
   const ds=G.find(([c])=>c===docCart)[1];
-  v.innerHTML=`<div class="back fissa"><button id="bk">‹ ${docDaHome?'Home':'Documenti'}</button><h2>${esc(docCart)}</h2></div>${ds.some(d=>d.pubblico)?`<div class="card" style="margin-bottom:12px"><b>Da girare ai clienti</b><p class="note" style="margin:4px 0 10px">Un link solo con ${ds.filter(d=>d.pubblico).length===1?'il documento':'i '+ds.filter(d=>d.pubblico).length+' documenti'} di questa cartella che si possono condividere: il cliente li apre senza accesso.</p><button class="btn main" id="pub-tutti">Invia il link</button></div>`:''}<div class="dgrid">${ds.map(d=>`<div class="dcard">
+  v.innerHTML=`<div class="back fissa"><button id="bk">‹ ${docDaHome?'Home':'Documenti'}</button><h2>${esc(docCart)}</h2></div>${cardPub(docs)}<div class="dgrid">${ds.map(d=>`<div class="dcard">
      <a class="dcop" href="${esc(d.url||'#')}" target="_blank" rel="noopener" data-da="${d.id}" aria-label="Apri ${esc(d.titolo)}">${d.cop?`<img src="${esc(d.cop)}" alt="" loading="lazy" onerror="this.outerHTML='<span class=dtipo>${icona(d.percorso)}</span>'">`:`<span class="dtipo">${icona(d.percorso)}</span>`}</a>
      <div class="dn"><b>${esc(d.titolo)}</b><small>aggiornato il ${new Date(d.caricato_il).toLocaleDateString('it-IT')}${UFF()?' · visibile a: '+esc(RUOLI_DOC.filter(([r])=>(d.ruoli||[]).includes(r)).map(([,l])=>l).join(', ')||'solo ufficio'):''}</small></div>
      <div class="btns"><a class="btn sm" href="${esc(d.url||'#')}" target="_blank" rel="noopener" data-da="${d.id}">Apri</a><button class="btn sm" data-dd="${d.id}">Scarica</button><button class="btn sm main" data-ds="${d.id}">Condividi</button>${d.pubblico?`<button class="btn sm" data-dp="${d.id}">Invia link</button>`:(UFF()?`<button class="btn sm" data-dl="${d.id}">Copia link</button>`:'')}</div></div>`).join('')}</div>
@@ -2173,7 +2176,7 @@ async function renderDoc(v){
   v.querySelectorAll('[data-ds]').forEach(b=>b.onclick=()=>condividiDoc(trova(b.dataset.ds),b));
   v.querySelectorAll('[data-dl]').forEach(b=>b.onclick=()=>linkDoc(trova(b.dataset.dl),b));
   v.querySelectorAll('[data-dp]').forEach(b=>b.onclick=()=>{const d=trova(b.dataset.dp);inviaLink(d.titolo+' - Magrini',PUB_URL+'?d='+d.id,b)});
-  if($('#pub-tutti'))$('#pub-tutti').onclick=e=>inviaLink(docCart+' - Magrini',PUB_URL+'?c='+encodeURIComponent(docCart),e.currentTarget);
+  if($('#pub-tutti'))$('#pub-tutti').onclick=e=>inviaLink('Documenti Magrini',PUB_URL,e.currentTarget);
 }
 // documento aperto dentro il portale: pagine del PDF una sotto l'altra (disegnate man mano che si scorre), oppure l'immagine
 function apriDocVista(d){
