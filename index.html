@@ -462,7 +462,7 @@ body.medit .mwrap .mtool .note{display:none}
 :root.natale:not([data-theme="dark"]) .tile.cat span{color:#6b5a2e}
 .nat-aug-w{text-align:center;margin:22px 0 4px}
 .nat-aug{display:inline-flex;align-items:center;gap:8px;margin:0;padding:6px 12px;border-radius:999px;background:#fff;border:1px solid #ecd3d2;color:#a51226;font-weight:600;font-size:14px}
-.nat-aug svg{width:24px;height:24px;flex:0 0 auto}
+.nat-aug svg{width:18px;height:18px;flex:0 0 auto}
 :root.natale[data-theme="dark"]{--bg:#0c1428;--surface:#152040;--ink:#e8edfa;--muted:#9aa8cc;--line:#24325a;--ice:#1c2a52;--accent:#f2b705;--accent-ink:#14213d;--head:#16295e;--tab-on:#f6c84c}
 :root.natale[data-theme="dark"] .top{background:radial-gradient(1.4px 1.4px at 8% 30%,#fff 60%,transparent),radial-gradient(1.2px 1.2px at 22% 70%,#fff 60%,transparent),radial-gradient(1.6px 1.6px at 37% 22%,#ffe9a8 60%,transparent),radial-gradient(1px 1px at 49% 58%,#fff 60%,transparent),radial-gradient(1.4px 1.4px at 63% 34%,#fff 60%,transparent),radial-gradient(1.1px 1.1px at 74% 76%,#fff 60%,transparent),radial-gradient(1.5px 1.5px at 86% 26%,#ffe9a8 60%,transparent),radial-gradient(1px 1px at 94% 62%,#fff 60%,transparent),var(--head)}
 :root.natale[data-theme="dark"] .top::after{display:none}
@@ -2432,13 +2432,19 @@ const AVVISO={id:'2026-12-03',fino:'2026-12-20',titolo:'Novità sul portale',voc
   ['Croissant Sfogliami','Li trovi in "Effettua un ordine", nella famiglia Sfogliami.'],
   ['Depliant con un link','In "Depliant e cataloghi" condividi un depliant, o tutti insieme, con un link: il cliente li apre senza scaricarli.'],
   ['Foglio di carico con i codici','In "Moduli e listini" trovi l\'elenco con tutti i codici aggiornati, anche dei nuovi Sfogliami.',['agente','padroncino','ufficio','admin']]]};
-function avvisoNovita(){
+// "Visto" si ricorda in due posti: sul telefono e sull'account. Cosi' dopo l'OK non torna piu', nemmeno cambiando telefono.
+async function avvisoNovita(){
   let visto='';try{visto=localStorage.getItem('avviso_visto')||''}catch(e){}
   if(visto===AVVISO.id||oggi()>AVVISO.fino||document.querySelector('.avv'))return;
+  try{const {data}=await sb.auth.getSession();const m=data&&data.session&&data.session.user&&data.session.user.user_metadata;
+    if(m&&m.avviso_visto===AVVISO.id){try{localStorage.setItem('avviso_visto',AVVISO.id)}catch(e){}return}}catch(e){}
+  if(view!=='home'||document.querySelector('.avv'))return;
   const el=document.createElement('div');el.className='avv';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');
   el.innerHTML=`<div class="avv-c"><h2>${esc(AVVISO.titolo)}</h2><ul>${AVVISO.voci.filter(x=>!x[2]||x[2].includes(ME.ruolo)).map(([t,d])=>`<li><b>${esc(t)}</b><span>${esc(d)}</span></li>`).join('')}</ul><button class="btn main" id="avv-ok">OK, ho capito</button></div>`;
   document.body.appendChild(el);
-  el.querySelector('#avv-ok').onclick=()=>{try{localStorage.setItem('avviso_visto',AVVISO.id)}catch(e){}el.remove()};
+  el.querySelector('#avv-ok').onclick=()=>{try{localStorage.setItem('avviso_visto',AVVISO.id)}catch(e){}el.remove();
+    try{sb.auth.updateUser({data:{avviso_visto:AVVISO.id}}).catch(()=>{})}catch(e){}
+    try{log('avviso_letto',AVVISO.id)}catch(e){}};
 }
 
 /* ================= HOME ================= */
@@ -2452,7 +2458,7 @@ async function renderHome(v){
     <div id="hdoc" style="display:contents"><button class="tile" data-go="foto"><b>Foto prodotti</b><span>Per famiglia, da scaricare o condividere</span></button></div>
     ${catAbilitato()?`<button class="tile cat" data-go="cat"><b>Crea il catalogo per il tuo cliente</b> <span class="nov">novità</span><span>Inserisci il logo del cliente, i prodotti scelti ed i suoi prezzi al pubblico: crea il PDF o un file immagine da stampare o condividere</span></button>`:''}
     ${['ufficio','admin'].includes(ME.ruolo)?'<button class="tile uff" data-go="uff"><b>Ufficio</b><span>Ordini ricevuti, account, documenti</span></button>':''}
-   </div>${document.documentElement.classList.contains('natale')?'<div class="nat-aug-w"><div class="nat-aug"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 24c1-9 5-16 13-18 4-1 7 1 9 5l-5 1c-1 4-1 8 0 12z" fill="#c8182f"/><rect x="3" y="22" width="23" height="6" rx="3" fill="#fff" stroke="#e3c9c9"/><circle cx="28.5" cy="11.5" r="3" fill="#fff" stroke="#e3c9c9"/></svg>Buone feste da Magrini e Ceci</div></div>':''}`;
+   </div>${document.documentElement.classList.contains('natale')?'<div class="nat-aug-w"><div class="nat-aug"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#e9b93a" d="M12 2.5l2.9 6.2 6.6.8-4.900 4.6 1.3 6.6L12 17.4 6.1 20.7l1.3-6.6L2.5 9.5l6.6-.8z"/></svg>Buone feste da Magrini e Ceci</div></div>':''}`;
   v.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
   avvisoNovita();
   try{const docs=await leggiDocumenti();const G=gruppi(docs);const h=$('#hdoc');if(!h)return;
