@@ -2153,7 +2153,7 @@ function gruppi(docs){const g={};docs.forEach(d=>(g[d.categoria]=g[d.categoria]|
 async function riscrivi(G){for(let i=0;i<G.length;i++)for(let j=0;j<G[i][1].length;j++){const d=G[i][1][j],n=i*1000+j;if(d.ordine!==n){const {error}=await sb.from('documenti').update({ordine:n}).eq('id',d.id);if(error)throw error}}}
 let docCart=null,docDaHome=false;
 // pulsante unico: manda il link della pagina pubblica intera (tutti i documenti che l'ufficio ha reso pubblici)
-const cardPub=docs=>docs.some(d=>d.pubblico)?`<div class="card" style="margin-bottom:12px"><b>Da girare ai clienti</b><p class="note" style="margin:4px 0 10px">Un link solo con tutti i documenti per i clienti: li aprono e li scaricano senza accesso.</p><button class="btn main" id="pub-tutti">Invia il link</button></div>`:'';
+const cardPub=docs=>docs.some(d=>d.pubblico)?`<div class="card" style="margin-bottom:12px"><b>Condividili tutti</b><p class="note" style="margin:4px 0 10px">Un link solo con tutti i documenti da girare ai clienti.</p><button class="btn main" id="pub-tutti">Invia il link</button></div>`:'';
 async function renderDoc(v){
   v.innerHTML='<div class="empty">Carico i documenti…</div>';
   let docs;try{docs=await leggiDocumenti()}catch(e){v.innerHTML='<div class="empty">Non riesco a leggere i documenti. Riprova tra poco.</div>';return}
