@@ -2290,7 +2290,7 @@ async function uffDocumenti(v){
   const dl=$('#dl');
   if(!docs.length){dl.innerHTML='<div class="empty">Nessun documento caricato.</div>';return}
   dl.innerHTML=G.map(([c,ds],gi)=>`<div class="lbl sub">${esc(c)}</div><div class="list">${ds.map((d,j)=>`<div class="oi cart" data-id="${d.id}" style="flex-wrap:wrap"><span class="dg" aria-label="Trascina per spostare" title="Trascina per spostare">⠿</span><div class="n"><b>${esc(d.titolo)}</b><small>${icona(d.percorso)} · visibile a: ${d.ruoli.map(r=>(RUOLI_DOC.find(x=>x[0]===r)||[r,r])[1]).join(', ')} · ${new Date(d.caricato_il).toLocaleDateString('it-IT')}</small></div>
-    <div class="btns" style="width:100%;margin-top:6px"><button class="btn" data-dsu="${gi}:${j}" ${j===0?'disabled':''} aria-label="Sposta su">▲</button><button class="btn" data-dgiu="${gi}:${j}" ${j===ds.length-1?'disabled':''} aria-label="Sposta giù">▼</button><button class="btn" data-dren="${d.id}">Rinomina</button><a class="btn" href="${esc(d.url||'#')}" target="_blank" rel="noopener">Apri</a><button class="btn" data-del="${d.id}">Elimina</button></div><div id="dr${d.id}" style="width:100%"></div></div>`).join('')}</div>`).join('');
+    <div class="btns" style="width:100%;margin-top:6px"><button class="btn" data-dsu="${gi}:${j}" ${j===0?'disabled':''} aria-label="Sposta su">▲</button><button class="btn" data-dgiu="${gi}:${j}" ${j===ds.length-1?'disabled':''} aria-label="Sposta giù">▼</button><button class="btn" data-dren="${d.id}">Rinomina</button><a class="btn" href="${esc(d.url||'#')}" target="_blank" rel="noopener">Apri</a><button class="btn" data-dsos="${d.id}">Sostituisci</button><button class="btn" data-del="${d.id}">Elimina</button></div><div id="dr${d.id}" style="width:100%"></div></div>`).join('')}</div>`).join('');
   const sposta=async(gi,j,k)=>{const L=G.map(([c,ds])=>[c,[...ds]]);const a=L[gi][1];[a[j],a[k]]=[a[k],a[j]];try{await riscrivi(L)}catch(e){alert(e.message)}uffDocumenti(v)};
   // trascinamento: si tiene premuta la maniglia e si sposta il documento nella sua cartella (dito o mouse), il nuovo ordine si salva al rilascio
   dl.querySelectorAll('.dg').forEach(h=>h.addEventListener('pointerdown',e=>{
@@ -2308,6 +2308,21 @@ async function uffDocumenti(v){
     h.addEventListener('pointermove',mv);h.addEventListener('pointerup',fine);h.addEventListener('pointercancel',fine)}));
   dl.querySelectorAll('[data-dsu]').forEach(b=>b.onclick=()=>{const [gi,j]=b.dataset.dsu.split(':').map(Number);b.disabled=true;sposta(gi,j,j-1)});
   dl.querySelectorAll('[data-dgiu]').forEach(b=>b.onclick=()=>{const [gi,j]=b.dataset.dgiu.split(':').map(Number);b.disabled=true;sposta(gi,j,j+1)});
+  // Sostituisci: si sceglie il file nuovo e prende il posto di quello vecchio (stesso titolo, cartella, visibilità e posizione)
+  dl.querySelectorAll('[data-dsos]').forEach(b=>b.onclick=()=>{const d=docs.find(x=>x.id==b.dataset.dsos),box=$('#dr'+d.id);
+    const inp=document.createElement('input');inp.type='file';inp.accept='.pdf,image/*';
+    inp.onchange=async()=>{const file=inp.files[0];if(!file)return;const msg=(t,e)=>{box.innerHTML=`<div class="msg${e?' err':''}" style="margin-top:8px">${esc(t)}</div>`};
+      if(file.size>50*1024*1024)return msg('Il file supera 50 MB: comprimilo prima di caricarlo.',1);
+      b.disabled=true;msg('Carico il nuovo file…');
+      const ext=(file.name.match(/\.[a-z0-9]+$/i)||[''])[0].toLowerCase();const percorso=`${slug(d.categoria)}/${Date.now()}-${slug(d.titolo)}${ext}`;
+      const up=await sb.storage.from('documenti').upload(percorso,file,{contentType:file.type||undefined,upsert:false});
+      if(up.error){b.disabled=false;return msg('Caricamento non riuscito: '+up.error.message+'. Il file di prima è rimasto al suo posto.',1)}
+      const res=await sb.from('documenti').update({percorso,caricato_il:new Date().toISOString()}).eq('id',d.id);
+      if(res.error){await sb.storage.from('documenti').remove([percorso]);b.disabled=false;return msg('Salvataggio non riuscito: '+res.error.message+'. Il file di prima è rimasto al suo posto.',1)}
+      await sb.storage.from('documenti').remove([d.percorso,copDi(d.percorso)]);
+      msg('Creo la copertina…');try{await creaCopertina(file,percorso)}catch(e){}
+      delete fileDoc[d.id];uffDocumenti(v)};
+    inp.click()});
   dl.querySelectorAll('[data-dren]').forEach(b=>b.onclick=()=>{const d=docs.find(x=>x.id==b.dataset.dren),box=$('#dr'+d.id);
     box.innerHTML=`<div class="mrow" style="margin-top:8px"><input id="dri${d.id}" value="${esc(d.titolo)}" style="flex:1;min-width:0;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--surface)"><button class="btn main" id="drs${d.id}">Salva</button></div><div class="msg err" id="drm${d.id}"></div>`;
     $('#drs'+d.id).onclick=async()=>{const nt=$('#dri'+d.id).value.trim();if(!nt||nt===d.titolo)return;
