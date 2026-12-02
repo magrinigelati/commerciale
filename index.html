@@ -487,6 +487,15 @@ body.medit .mwrap .mtool .note{display:none}
 #neve i{position:absolute;top:-12px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(165,18,38,.18);animation:nevica linear infinite}
 @keyframes nevica{to{transform:translate3d(var(--dx),105vh,0)}}
 @media (prefers-reduced-motion:reduce){#neve{display:none}}
+/* avviso delle novità: esce una volta sola per dispositivo, alla prima apertura */
+.avv{position:fixed;inset:0;z-index:80;background:rgba(10,19,26,.62);display:flex;align-items:center;justify-content:center;padding:18px}
+.avv-c{background:var(--surface);color:var(--ink);border-radius:16px;max-width:420px;width:100%;padding:20px 18px 16px;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+.avv-c h2{margin:0 0 4px;font-family:var(--f-display);font-size:26px;text-transform:uppercase;letter-spacing:.03em}
+.avv-c ul{margin:12px 0 16px;padding:0;list-style:none}
+.avv-c li{padding:10px 0;border-top:1px solid var(--line);line-height:1.4}
+.avv-c li b{display:block;font-size:17px}
+.avv-c li span{color:var(--muted);font-size:15px}
+.avv-c .btn{width:100%;justify-content:center;font-size:17px;padding:14px}
 </style>
 </head>
 <body>
@@ -2417,6 +2426,20 @@ async function uffDocumenti(v){
 }
 
 
+/* ================= AVVISO NOVITÀ ================= */
+// Per un nuovo avviso: cambiare id (cosi' torna a uscire una volta a tutti), la data "fino" e i testi.
+const AVVISO={id:'2026-12-03',fino:'2026-12-20',titolo:'Novità sul portale',voci:[
+  ['Croissant Sfogliami','Li trovi in "Effettua un ordine", nella famiglia Sfogliami.'],
+  ['Depliant con un link','In "Depliant e cataloghi" condividi un depliant, o tutti insieme, con un link: il cliente li apre senza scaricarli.']]};
+function avvisoNovita(){
+  let visto='';try{visto=localStorage.getItem('avviso_visto')||''}catch(e){}
+  if(visto===AVVISO.id||oggi()>AVVISO.fino||document.querySelector('.avv'))return;
+  const el=document.createElement('div');el.className='avv';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');
+  el.innerHTML=`<div class="avv-c"><h2>${esc(AVVISO.titolo)}</h2><ul>${AVVISO.voci.map(([t,d])=>`<li><b>${esc(t)}</b><span>${esc(d)}</span></li>`).join('')}</ul><button class="btn main" id="avv-ok">OK, ho capito</button></div>`;
+  document.body.appendChild(el);
+  el.querySelector('#avv-ok').onclick=()=>{try{localStorage.setItem('avviso_visto',AVVISO.id)}catch(e){}el.remove()};
+}
+
 /* ================= HOME ================= */
 async function renderHome(v){
   const righe=Object.keys(st.q).filter(k=>byId[k.split(':')[0]]).length+st.extra.length;
@@ -2430,6 +2453,7 @@ async function renderHome(v){
     ${['ufficio','admin'].includes(ME.ruolo)?'<button class="tile uff" data-go="uff"><b>Ufficio</b><span>Ordini ricevuti, account, documenti</span></button>':''}
    </div>${document.documentElement.classList.contains('natale')?'<div class="nat-aug-w"><div class="nat-aug"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 24c1-9 5-16 13-18 4-1 7 1 9 5l-5 1c-1 4-1 8 0 12z" fill="#c8182f"/><rect x="3" y="22" width="23" height="6" rx="3" fill="#fff" stroke="#e3c9c9"/><circle cx="28.5" cy="11.5" r="3" fill="#fff" stroke="#e3c9c9"/></svg>Buone feste da Magrini e Ceci</div></div>':''}`;
   v.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+  avvisoNovita();
   try{const docs=await leggiDocumenti();const G=gruppi(docs);const h=$('#hdoc');if(!h)return;
     // "Foto prodotti" sta subito dopo la cartella dei depliant; se quella cartella non c'è, resta prima delle cartelle
     const foto='<button class="tile" data-go="foto"><b>Foto prodotti</b><span>Per famiglia, da scaricare o condividere</span></button>';
