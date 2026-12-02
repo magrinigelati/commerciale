@@ -2165,6 +2165,7 @@ async function renderDoc(v){
      <div class="btns"><a class="btn sm" href="${esc(d.url||'#')}" target="_blank" rel="noopener" data-da="${d.id}">Apri</a><button class="btn sm" data-dd="${d.id}">Scarica</button><button class="btn sm main" data-ds="${d.id}">Condividi</button>${d.pubblico?`<button class="btn sm" data-dp="${d.id}">Invia link</button>`:(UFF()?`<button class="btn sm" data-dl="${d.id}">Copia link</button>`:'')}</div></div>`).join('')}</div>
    <div class="msg" id="dmsg"></div>`;
   $('#bk').onclick=indietro;
+  if(ds.some(d=>/\.pdf$/i.test(d.percorso)))caricaPdfjs().catch(()=>{});
   const trova=id=>ds.find(x=>x.id==id);
   // PDF e immagini si aprono dentro il portale, con Indietro, Scarica e Condividi; gli altri file come prima, in una nuova scheda
   v.querySelectorAll('[data-da]').forEach(a=>a.addEventListener('click',ev=>{const d=trova(a.dataset.da);log('apertura_documento',d.titolo);if(/\.(pdf|jpe?g|png|webp|gif)$/i.test(d.percorso)){ev.preventDefault();apriDocVista(d)}}));
@@ -2179,7 +2180,7 @@ function apriDocVista(d){
   document.querySelectorAll('.dview').forEach(x=>x.remove());
   const el=document.createElement('div');el.className='fview dview';const pdf=/\.pdf$/i.test(d.percorso);
   el.innerHTML=`<div class="fv-top"><button class="who-x" id="dv-x">‹ Indietro</button><b>${esc(d.titolo)}</b></div>
-    <div class="dv-body" id="dv-b"><div class="dv-att">Carico il documento…</div></div>
+    <div class="dv-body" id="dv-b"><div class="dv-att" id="dv-att">Carico il documento…</div>${pdf&&d.cop?`<img class="dv-img" src="${esc(d.cop)}" alt="" style="opacity:.55">`:''}</div>
     <div class="fv-bar"><button class="btn main" id="dv-dl">Scarica</button><button class="btn" id="dv-sh">Condividi</button></div>`;
   document.body.appendChild(el);document.body.style.overflow='hidden';
   let aperto=true,doc=null,oss=null;const chiudi=()=>{aperto=false;if(oss)oss.disconnect();try{if(doc)doc.destroy()}catch(e){}el.remove();document.body.style.overflow=''};
@@ -2187,8 +2188,15 @@ function apriDocVista(d){
   const b=$('#dv-b'),errore=m=>{if(aperto)b.innerHTML=`<div class="dv-att">Non riesco a mostrare il documento qui (${esc(m)}).<br>Puoi comunque scaricarlo o condividerlo con i pulsanti in basso.</div>`};
   if(!pdf){b.innerHTML=`<img class="dv-img" src="${esc(d.url)}" alt="${esc(d.titolo)}">`;prendiDoc(d).catch(()=>{});return}
   (async()=>{try{
-    const [file,lib]=await Promise.all([prendiDoc(d),caricaPdfjs()]);if(!aperto)return;
-    doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;if(!aperto){doc.destroy();return}
+    // il PDF si legge a pezzi dal suo indirizzo: la prima pagina esce appena arrivano i primi dati, il resto si scarica mentre si sfoglia
+    const lib=await caricaPdfjs();if(!aperto)return;
+    if(fileDoc[d.id]){const file=await fileDoc[d.id];if(!aperto)return;doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise}
+    else{const task=lib.getDocument({url:d.url,rangeChunkSize:262144});
+      task.onProgress=pr=>{const a=$('#dv-att');if(a&&pr&&pr.total)a.textContent='Carico il documento… '+Math.min(99,Math.round(pr.loaded/pr.total*100))+'%'};
+      doc=await task.promise;const dd=doc;
+      // lo stesso scaricamento serve anche a Scarica e Condividi, senza prendere il file due volte
+      fileDoc[d.id]=dd.getData().then(u=>new File([u],nomeDoc(d),{type:'application/pdf'}));fileDoc[d.id].catch(()=>{delete fileDoc[d.id]})}
+    if(!aperto){doc.destroy();return}
     const p1=await doc.getPage(1),v1=p1.getViewport({scale:1}),rap=v1.height/v1.width;
     b.innerHTML=Array.from({length:doc.numPages},(_,i)=>`<div class="dv-pg" data-pg="${i+1}" style="aspect-ratio:${v1.width}/${v1.height}"><span>pagina ${i+1} di ${doc.numPages}</span></div>`).join('');
     const disegna=async box=>{if(box.dataset.ok)return;box.dataset.ok='1';
