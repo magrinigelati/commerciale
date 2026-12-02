@@ -2430,12 +2430,13 @@ async function uffDocumenti(v){
 // Per un nuovo avviso: cambiare id (cosi' torna a uscire una volta a tutti), la data "fino" e i testi.
 const AVVISO={id:'2026-12-03',fino:'2026-12-20',titolo:'Novità sul portale',voci:[
   ['Croissant Sfogliami','Li trovi in "Effettua un ordine", nella famiglia Sfogliami.'],
-  ['Depliant con un link','In "Depliant e cataloghi" condividi un depliant, o tutti insieme, con un link: il cliente li apre senza scaricarli.']]};
+  ['Depliant con un link','In "Depliant e cataloghi" condividi un depliant, o tutti insieme, con un link: il cliente li apre senza scaricarli.'],
+  ['Foglio di carico con i codici','In "Moduli e listini" trovi l\'elenco con tutti i codici aggiornati, anche dei nuovi Sfogliami.',['agente','padroncino','ufficio','admin']]]};
 function avvisoNovita(){
   let visto='';try{visto=localStorage.getItem('avviso_visto')||''}catch(e){}
   if(visto===AVVISO.id||oggi()>AVVISO.fino||document.querySelector('.avv'))return;
   const el=document.createElement('div');el.className='avv';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');
-  el.innerHTML=`<div class="avv-c"><h2>${esc(AVVISO.titolo)}</h2><ul>${AVVISO.voci.map(([t,d])=>`<li><b>${esc(t)}</b><span>${esc(d)}</span></li>`).join('')}</ul><button class="btn main" id="avv-ok">OK, ho capito</button></div>`;
+  el.innerHTML=`<div class="avv-c"><h2>${esc(AVVISO.titolo)}</h2><ul>${AVVISO.voci.filter(x=>!x[2]||x[2].includes(ME.ruolo)).map(([t,d])=>`<li><b>${esc(t)}</b><span>${esc(d)}</span></li>`).join('')}</ul><button class="btn main" id="avv-ok">OK, ho capito</button></div>`;
   document.body.appendChild(el);
   el.querySelector('#avv-ok').onclick=()=>{try{localStorage.setItem('avviso_visto',AVVISO.id)}catch(e){}el.remove()};
 }
