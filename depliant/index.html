@@ -41,7 +41,10 @@ main{max-width:1000px;margin:0 auto;padding:16px}
 .btn.main{background:var(--accent);color:var(--accent-ink)}
 .uno{max-width:340px;margin:0 auto}
 .sez{margin:22px 0 10px;font-size:19px;line-height:1.2}
-.sez:first-child{margin-top:0}
+.sez{scroll-margin-top:12px}
+.salti{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.salti a{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:14px;font-weight:600;color:var(--ink);text-decoration:none}
+html{scroll-behavior:smooth}
 .vuoto{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:28px 16px;text-align:center;color:var(--muted)}
 footer{max-width:1000px;margin:10px auto 28px;padding:0 16px;color:var(--muted);font-size:13px}
 footer a{color:inherit}
@@ -83,7 +86,8 @@ const vuoto=t=>{app.innerHTML=`<div class="vuoto">${t}</div>`};
     const cart=[];docs.forEach(d=>{if(!cart.includes(d.categoria))cart.push(d.categoria)});
     const C=ord.filter(c=>cart.includes(c)).concat(cart.filter(c=>!ord.includes(c)));
     if(C.length>1){document.title='Documenti Magrini';document.getElementById('tit').textContent='Documenti Magrini'}
-    app.innerHTML=C.map(c=>(C.length>1?`<h2 class="sez">${esc(c)}</h2>`:'')+`<div class="grid">${docs.filter(d=>d.categoria===c).map(scheda).join('')}</div>`).join('');
+    // tutto è già in pagina, una sezione sotto l'altra: i pulsanti in alto servono solo a scendere più in fretta
+    app.innerHTML=(C.length>1?`<nav class="salti">${C.map((c,i)=>`<a href="#sez${i}">${esc(c)}</a>`).join('')}</nav>`:'')+C.map((c,i)=>(C.length>1?`<h2 class="sez" id="sez${i}">${esc(c)}</h2>`:'')+`<div class="grid">${docs.filter(d=>d.categoria===c).map(scheda).join('')}</div>`).join('');
   }
   app.querySelectorAll('[data-dl]').forEach(b=>b.onclick=async()=>{const d=docs.find(x=>x.id==b.dataset.dl);b.disabled=true;b.textContent='Preparo…';
     try{const {data,error}=await sb.storage.from('documenti').createSignedUrl(d.percorso,600,{download:nomeDi(d)});if(error)throw error;location.href=data.signedUrl}
