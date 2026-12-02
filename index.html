@@ -2236,7 +2236,7 @@ async function uffDocumenti(v){
     const V=Object.keys(g).sort((a,b)=>Math.min(...g[a].map(d=>d.ordine??0))-Math.min(...g[b].map(d=>d.ordine??0))||a.localeCompare(b)).map(c=>[c,g[c].sort((x,y)=>x.titolo.localeCompare(y.titolo))]);
     try{await riscrivi(V);docs=await leggiDocumenti()}catch(e){}}
   const G=gruppi(docs), esistenti=G.map(([c])=>c);
-  const opzioni=esistenti.concat(CARTELLE.filter(c=>!esistenti.includes(c)));
+  const opzioni=esistenti.length?esistenti:CARTELLE; // solo le cartelle che esistono davvero; le altre si creano con "Nuova cartella…"
   const ordDi=c=>{const i=esistenti.indexOf(c);return i>=0?i*1000+G[i][1].length:G.length*1000};
   v.innerHTML=`<div class="card"><h3>Carica un documento</h3>
    <form id="fd"><div class="grid2">
