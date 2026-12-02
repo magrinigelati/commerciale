@@ -268,6 +268,16 @@ a.btn{text-decoration:none}
 .help{margin-top:18px;padding:12px;border-radius:10px;background:var(--ice);font-size:14px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px}
 .card h3{margin:0 0 4px;font-family:var(--f-display);font-size:18px;text-transform:uppercase;letter-spacing:.03em}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:12px}
+.dcard{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.dcop{display:block;width:100%;aspect-ratio:3/4;background:#eef1f7;border:0;border-bottom:1px solid var(--line);padding:0;position:relative;cursor:pointer}
+.dcop img{width:100%;height:100%;object-fit:contain;display:block}
+.dcop .dtipo{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--f-display);font-weight:700;font-size:34px;letter-spacing:.04em;color:#8a96b3}
+.dcard .dn{padding:10px 10px 0;min-width:0}
+.dcard .dn b{display:block;font-size:15px;line-height:1.25;overflow-wrap:anywhere}
+.dcard .dn small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.dcard .btns{margin:auto 10px 10px;padding-top:10px;gap:6px}
+.dcard .btns .btn{flex:1 1 auto;padding:8px 6px;font-size:13px;text-align:center;justify-content:center}
 .oi{display:flex;align-items:center;gap:10px;padding:12px;border-top:1px solid var(--line);width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left}
 .oi:first-child{border-top:0}
 .oi .n{flex:1;min-width:0}
@@ -2110,9 +2120,20 @@ async function leggiDocumenti(){
   const {data,error}=await sb.from('documenti').select('*').order('ordine').order('titolo');
   if(error)throw error;
   const urls={};
-  if(data.length){const {data:s}=await sb.storage.from('documenti').createSignedUrls(data.map(d=>d.percorso),86400);(s||[]).forEach(x=>{if(x.signedUrl)urls[x.path]=x.signedUrl})}
-  return data.map(d=>({...d,url:urls[d.percorso]}));
+  if(data.length){const {data:s}=await sb.storage.from('documenti').createSignedUrls(data.map(d=>d.percorso).concat(data.map(d=>copDi(d.percorso))),86400);(s||[]).forEach(x=>{if(x.signedUrl)urls[x.path]=x.signedUrl})}
+  return data.map(d=>({...d,url:urls[d.percorso],cop:urls[copDi(d.percorso)]||''}));
 }
+// copertina = immagine piccola della prima pagina, salvata accanto al file (stesso bucket privato)
+const copDi=p=>'copertine/'+p+'.webp';
+async function creaCopertina(file,percorso){
+  const L=480,c=document.createElement('canvas');
+  if(/\.pdf$/i.test(percorso)){const lib=await caricaPdfjs();const doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
+    try{const pg=await doc.getPage(1),v0=pg.getViewport({scale:1}),vp=pg.getViewport({scale:L/v0.width});c.width=Math.round(vp.width);c.height=Math.round(vp.height);
+      const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:x,viewport:vp}).promise}finally{try{doc.destroy()}catch(e){}}}
+  else if(/\.(jpe?g|png|webp|gif)$/i.test(percorso)){const im=await createImageBitmap(file);const k=Math.min(1,L/im.width);c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height)}
+  else return false;
+  const blob=await new Promise(ok=>c.toBlob(ok,'image/webp',.8));if(!blob)throw new Error('copertina non creata');
+  const up=await sb.storage.from('documenti').upload(copDi(percorso),blob,{contentType:'image/webp',upsert:true});if(up.error)throw up.error;return true}
 // ordine documento = posizioneCartella*1000 + posizioneNellaCartella
 const rk=d=>Math.floor((d.ordine??0)/1000), pos=d=>(d.ordine??0)%1000;
 function gruppi(docs){const g={};docs.forEach(d=>(g[d.categoria]=g[d.categoria]||[]).push(d));const o=c=>Math.min(...g[c].map(rk));
@@ -2129,8 +2150,10 @@ async function renderDoc(v){
     v.innerHTML=`<div class="lbl">Documenti</div><div class="fams">${G.map(([c,ds])=>`<button class="fam" data-c="${esc(c)}"><b>${esc(c)}</b><span>${ds.length} ${ds.length===1?'file':'file'}</span></button>`).join('')}</div>`;
     v.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{docCart=b.dataset.c;nav();renderDoc(v);window.scrollTo(0,0)});return}
   const ds=G.find(([c])=>c===docCart)[1];
-  v.innerHTML=`<div class="back fissa"><button id="bk">‹ ${docDaHome?'Home':'Documenti'}</button><h2>${esc(docCart)}</h2></div><div class="list">${ds.map(d=>`<div class="oi" style="flex-wrap:wrap;gap:8px"><div class="n" style="flex:1 1 180px"><b>${esc(d.titolo)}</b><small>${icona(d.percorso)} · aggiornato il ${new Date(d.caricato_il).toLocaleDateString('it-IT')}${UFF()?' · visibile a: '+esc(RUOLI_DOC.filter(([r])=>(d.ruoli||[]).includes(r)).map(([,l])=>l).join(', ')||'solo ufficio'):''}</small></div>
-     <div class="btns" style="margin:0">${UFF()?`<button class="btn sm" data-dl="${d.id}">Copia link</button>`:''}<a class="btn sm" href="${esc(d.url||'#')}" target="_blank" rel="noopener" data-da="${d.id}">Apri</a><button class="btn sm" data-dd="${d.id}">Scarica</button><button class="btn sm main" data-ds="${d.id}">Condividi</button></div></div>`).join('')}</div>
+  v.innerHTML=`<div class="back fissa"><button id="bk">‹ ${docDaHome?'Home':'Documenti'}</button><h2>${esc(docCart)}</h2></div><div class="dgrid">${ds.map(d=>`<div class="dcard">
+     <a class="dcop" href="${esc(d.url||'#')}" target="_blank" rel="noopener" data-da="${d.id}" aria-label="Apri ${esc(d.titolo)}">${d.cop?`<img src="${esc(d.cop)}" alt="" loading="lazy" onerror="this.outerHTML='<span class=dtipo>${icona(d.percorso)}</span>'">`:`<span class="dtipo">${icona(d.percorso)}</span>`}</a>
+     <div class="dn"><b>${esc(d.titolo)}</b><small>aggiornato il ${new Date(d.caricato_il).toLocaleDateString('it-IT')}${UFF()?' · visibile a: '+esc(RUOLI_DOC.filter(([r])=>(d.ruoli||[]).includes(r)).map(([,l])=>l).join(', ')||'solo ufficio'):''}</small></div>
+     <div class="btns"><a class="btn sm" href="${esc(d.url||'#')}" target="_blank" rel="noopener" data-da="${d.id}">Apri</a><button class="btn sm" data-dd="${d.id}">Scarica</button><button class="btn sm main" data-ds="${d.id}">Condividi</button>${UFF()?`<button class="btn sm" data-dl="${d.id}">Copia link</button>`:''}</div></div>`).join('')}</div>
    <div class="msg" id="dmsg"></div>`;
   $('#bk').onclick=indietro;
   const trova=id=>ds.find(x=>x.id==id);
@@ -2220,6 +2243,7 @@ async function uffDocumenti(v){
    <div class="field"><label for="df">File (PDF o foto, massimo 50 MB)</label><input id="df" type="file" accept=".pdf,image/*" required></div>
    <button class="btn main" id="dgo">Carica</button><div class="msg" id="dm"></div>
    <p class="note">Se nella stessa cartella esiste già un documento con lo stesso titolo, viene sostituito dalla nuova versione.</p></form></div>
+   ${docs.some(d=>!d.cop)?`<div class="card"><h3>Copertine</h3><p class="note" style="margin:0 0 8px">${docs.filter(d=>!d.cop).length} ${docs.filter(d=>!d.cop).length===1?'documento non ha':'documenti non hanno'} ancora la copertina (l'anteprima della prima pagina che vedono gli agenti).</p><button class="btn" id="cop-go">Crea le copertine mancanti</button><div class="msg" id="cop-m"></div></div>`:''}
    ${G.length?`<div class="card"><h3>Cartelle</h3><p class="note" style="margin:0 0 8px">L'ordine qui è quello che vedono gli agenti nella pagina iniziale.</p><div class="list">${G.map(([c,ds],i)=>`<div class="oi cart" style="flex-wrap:wrap"><div class="n"><b>${esc(c)}</b><small>${ds.length} ${ds.length===1?'documento':'documenti'}</small></div>
      <div class="mrow"><button class="btn" data-su="${i}" ${i===0?'disabled':''} aria-label="Sposta su">▲</button><button class="btn" data-giu="${i}" ${i===G.length-1?'disabled':''} aria-label="Sposta giù">▼</button><button class="btn" data-ren="${i}">Rinomina</button></div><div id="rn${i}" style="width:100%"></div></div>`).join('')}</div><div class="msg" id="cm"></div></div>`:''}
    <div class="lbl">Documenti caricati</div><div id="dl"></div>`;
@@ -2235,6 +2259,10 @@ async function uffDocumenti(v){
         for(let j=0;j<src.length;j++){const {error}=await sb.from('documenti').update({categoria:nuovo,ordine:k*1000+base+j}).eq('id',src[j].id);if(error){alert(error.message);return}}}
       else{const {error}=await sb.from('documenti').update({categoria:nuovo}).eq('categoria',c);if(error){alert(error.message);return}}
       uffDocumenti(v)}});
+  if($('#cop-go'))$('#cop-go').onclick=async()=>{const b=$('#cop-go'),m=$('#cop-m'),L=docs.filter(d=>!d.cop);b.disabled=true;let ok=0,no=[];
+    for(let i=0;i<L.length;i++){m.className='msg';m.textContent=`Copertina ${i+1} di ${L.length}: ${L[i].titolo}…`;
+      try{const r=await fetch(L[i].url);if(!r.ok)throw new Error('file non raggiungibile');if(await creaCopertina(await r.blob(),L[i].percorso))ok++;else no.push(L[i].titolo)}catch(e){no.push(L[i].titolo)}}
+    if(no.length){m.className='msg err';m.textContent=`Create ${ok}. Non riuscite: ${no.join(', ')}.`;b.disabled=false}else uffDocumenti(v)};
   const unisci={};function confirmUnisci(i){if(unisci[i])return true;unisci[i]=1;return false}
   $('#dc').onchange=()=>{$('#dcn-w').hidden=$('#dc').value!=='__nuova'};
   $('#fd').onsubmit=async e=>{e.preventDefault();const m=$('#dm');const err=s=>{m.className='msg err';m.textContent=s};
@@ -2249,10 +2277,11 @@ async function uffDocumenti(v){
     if(up.error){$('#dgo').disabled=false;return err('Caricamento non riuscito: '+up.error.message)}
     const old=docs.filter(d=>d.categoria===cat&&d.titolo.toLowerCase()===titolo.toLowerCase());
     let res;
-    if(old.length){res=await sb.from('documenti').update({percorso,ruoli,caricato_il:new Date().toISOString()}).eq('id',old[0].id);if(!res.error)await sb.storage.from('documenti').remove([old[0].percorso])}
+    if(old.length){res=await sb.from('documenti').update({percorso,ruoli,caricato_il:new Date().toISOString()}).eq('id',old[0].id);if(!res.error)await sb.storage.from('documenti').remove([old[0].percorso,copDi(old[0].percorso)])}
     else res=await sb.from('documenti').insert({titolo,categoria:cat,percorso,ruoli,ordine:ordDi(cat)});
     $('#dgo').disabled=false;
     if(res.error){await sb.storage.from('documenti').remove([percorso]);return err('Salvataggio non riuscito: '+res.error.message)}
+    m.textContent='Creo la copertina…';try{await creaCopertina(file,percorso)}catch(e){} // se non riesce il documento resta comunque caricato, senza copertina
     uffDocumenti(v)};
   const dl=$('#dl');
   if(!docs.length){dl.innerHTML='<div class="empty">Nessun documento caricato.</div>';return}
@@ -2282,7 +2311,7 @@ async function uffDocumenti(v){
       const {error}=await sb.from('documenti').update({titolo:nt}).eq('id',d.id);if(error){alert(error.message);return}uffDocumenti(v)}});
   dl.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Conferma elimina';return}
     const d=docs.find(x=>x.id==b.dataset.del);const {error}=await sb.from('documenti').delete().eq('id',d.id);if(error){alert(error.message);return}
-    await sb.storage.from('documenti').remove([d.percorso]);uffDocumenti(v)});
+    await sb.storage.from('documenti').remove([d.percorso,copDi(d.percorso)]);uffDocumenti(v)});
 }
 
 
