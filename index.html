@@ -457,11 +457,12 @@ body.medit .mwrap .mtool .note{display:none}
 .natale .top::after{content:"";display:block;height:14px;margin:8px -16px -1px;background:radial-gradient(circle at 12px 16px,var(--bg) 13px,transparent 14px) 0 0/24px 14px repeat-x}
 .natale .tile.big{background:linear-gradient(135deg,#b3162c,#8d0e1c);border-color:#8d0e1c;position:relative;overflow:hidden}
 .natale .tile.big::before{content:"";position:absolute;right:-6px;top:-10px;width:150px;height:150px;opacity:.9;background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' opacity='.35'%3E%3Cpath d='M60 12v96M18 36l84 48M18 84l84-48'/%3E%3Cpath d='M60 28l-9-9M60 28l9-9M60 92l-9 9M60 92l9 9M32 44l-12 3M32 44l-3-12M88 76l12-3M88 76l3 12M32 76l-12-3M32 76l-3 12M88 44l12 3M88 44l3-12'/%3E%3C/g%3E%3C/svg%3E")}
-.natale .tile.big>*{position:relative}
+.natale .tile.big::after{content:"";position:absolute;right:112px;top:3px;width:80px;height:45px;background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 90'%3E%3Cg stroke='%23f6c84c' stroke-linecap='round' fill='none' opacity='.75'%3E%3Cpath d='M96 44C70 52 40 62 6 82' stroke-width='5'/%3E%3Cpath d='M100 36C74 38 46 44 16 54' stroke-width='3.5'/%3E%3Cpath d='M104 52C84 62 62 74 40 88' stroke-width='3'/%3E%3C/g%3E%3Cpath fill='%23f6c84c' d='M122 8l7.6 17.200 18.700 1.900-14 12.600 4 18.400L122 48.6 105.700 58.100l4-18.400-14-12.600 18.700-1.900z'/%3E%3C/svg%3E")}
+.natale .tile.big>*{position:relative;z-index:1}
 :root.natale:not([data-theme="dark"]) .tile.cat{background:linear-gradient(135deg,#fdf3dc,#f8e3b4);border-color:#e9cf8f}
 :root.natale:not([data-theme="dark"]) .tile.cat span{color:#6b5a2e}
 .nat-aug{display:inline-flex;align-items:center;gap:8px;margin:0 0 12px;padding:6px 12px;border-radius:999px;background:#fff;border:1px solid #ecd3d2;color:#a51226;font-weight:600;font-size:14px}
-.nat-aug svg{width:18px;height:18px;flex:0 0 auto}
+.nat-aug svg{width:24px;height:24px;flex:0 0 auto}
 #neve{position:fixed;inset:0;z-index:4;pointer-events:none;overflow:hidden}
 #neve i{position:absolute;top:-12px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(165,18,38,.18);animation:nevica linear infinite}
 @keyframes nevica{to{transform:translate3d(var(--dx),105vh,0)}}
@@ -2399,7 +2400,7 @@ async function uffDocumenti(v){
 /* ================= HOME ================= */
 async function renderHome(v){
   const righe=Object.keys(st.q).filter(k=>byId[k.split(':')[0]]).length+st.extra.length;
-  v.innerHTML=`${document.documentElement.classList.contains('natale')?'<div class="nat-aug"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l4 6h-2.5l4 6H15l4.5 6h-15L9 14H6.500l4-6H8z"/><path d="M12 20v2"/></svg>Buone feste da Magrini</div>':''}<p style="margin:4px 0 14px;font-size:18px">Ciao <b>${esc((ME.nome_stampa||ME.nome||'').toUpperCase())}</b>, cosa vuoi fare?</p>
+  v.innerHTML=`${document.documentElement.classList.contains('natale')?'<div class="nat-aug"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 24c1-9 5-16 13-18 4-1 7 1 9 5l-5 1c-1 4-1 8 0 12z" fill="#c8182f"/><rect x="3" y="22" width="23" height="6" rx="3" fill="#fff" stroke="#e3c9c9"/><circle cx="28.5" cy="11.5" r="3" fill="#fff" stroke="#e3c9c9"/></svg>Buone feste da Magrini</div>':''}<p style="margin:4px 0 14px;font-size:18px">Ciao <b>${esc((ME.nome_stampa||ME.nome||'').toUpperCase())}</b>, cosa vuoi fare?</p>
    <div class="home">
     <button class="tile big" data-go="fam"><b>Effettua un ordine</b><span>${righe?`Hai un carico in corso: ${righe} ${righe===1?'riga':'righe'}`:'Foglio di carico / presa ordini'}</span></button>
     <button class="tile" data-go="ord"><b>I miei ordini</b><span>Ultimi 31 giorni, con PDF da condividere</span></button>
