@@ -449,6 +449,23 @@ body.medit .mstrip .tabs{margin:0}
 body.medit .mstrip .tabs button{padding:7px 2px;font-size:13px}
 body.medit .mwrap .mtool{margin:0 0 6px}
 body.medit .mwrap .mtool .note{display:none}
+/* ===== tema di Natale: attivo da solo fino al 6 gennaio, poi torna il blu (vedi temaNatale) ===== */
+:root.natale{--head:#a51226;--accent:#a51226;--accent-ink:#ffffff;--tab-on:#f6c84c;--ice:#f6e7e6;--line:#ecd3d2;--bg:#fbf7f3}
+:root.natale[data-theme="dark"]{--head:#7c0d1c;--accent:#f6c84c;--accent-ink:#3a0a10;--ice:#3a1820;--line:#4a2630;--bg:#170c10;--surface:#24141a}
+@media (prefers-color-scheme:dark){:root.natale:not([data-theme="light"]){--head:#7c0d1c;--accent:#f6c84c;--accent-ink:#3a0a10;--ice:#3a1820;--line:#4a2630;--bg:#170c10;--surface:#24141a}}
+.natale .top{background:linear-gradient(180deg,#b3162c,#99101f)}
+.natale .top::after{content:"";display:block;height:14px;margin:8px -16px -1px;background:radial-gradient(circle at 12px 16px,var(--bg) 13px,transparent 14px) 0 0/24px 14px repeat-x}
+.natale .tile.big{background:linear-gradient(135deg,#b3162c,#8d0e1c);border-color:#8d0e1c;position:relative;overflow:hidden}
+.natale .tile.big::before{content:"";position:absolute;right:-6px;top:-10px;width:150px;height:150px;opacity:.9;background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' opacity='.35'%3E%3Cpath d='M60 12v96M18 36l84 48M18 84l84-48'/%3E%3Cpath d='M60 28l-9-9M60 28l9-9M60 92l-9 9M60 92l9 9M32 44l-12 3M32 44l-3-12M88 76l12-3M88 76l3 12M32 76l-12-3M32 76l-3 12M88 44l12 3M88 44l3-12'/%3E%3C/g%3E%3C/svg%3E")}
+.natale .tile.big>*{position:relative}
+:root.natale:not([data-theme="dark"]) .tile.cat{background:linear-gradient(135deg,#fdf3dc,#f8e3b4);border-color:#e9cf8f}
+:root.natale:not([data-theme="dark"]) .tile.cat span{color:#6b5a2e}
+.nat-aug{display:inline-flex;align-items:center;gap:8px;margin:0 0 12px;padding:6px 12px;border-radius:999px;background:#fff;border:1px solid #ecd3d2;color:#a51226;font-weight:600;font-size:14px}
+.nat-aug svg{width:18px;height:18px;flex:0 0 auto}
+#neve{position:fixed;inset:0;z-index:4;pointer-events:none;overflow:hidden}
+#neve i{position:absolute;top:-12px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(165,18,38,.18);animation:nevica linear infinite}
+@keyframes nevica{to{transform:translate3d(var(--dx),105vh,0)}}
+@media (prefers-reduced-motion:reduce){#neve{display:none}}
 </style>
 </head>
 <body>
@@ -509,6 +526,14 @@ const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefr
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+// tema di Natale: dal giorno in cui e' stato pubblicato fino al 6 gennaio 2027 compreso; dal 7 gennaio torna tutto come prima, da solo
+const NATALE_FINO='2027-01-06';
+function temaNatale(){const on=oggi()<=NATALE_FINO;document.documentElement.classList.toggle('natale',on);
+  const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=on?'#a51226':'#23408f';
+  let n=document.getElementById('neve');if(!on){if(n)n.remove();return}
+  if(n)return;n=document.createElement('div');n.id='neve';n.setAttribute('aria-hidden','true');
+  for(let k=0;k<22;k++){const f=document.createElement('i'),d=3+Math.random()*5;f.style.cssText=`left:${Math.random()*100}%;width:${d}px;height:${d}px;opacity:${(.55+Math.random()*.4).toFixed(2)};--dx:${Math.round(Math.random()*60-30)}px;animation-duration:${(9+Math.random()*10).toFixed(1)}s;animation-delay:-${(Math.random()*18).toFixed(1)}s`;n.appendChild(f)}
+  document.body.appendChild(n)}
 const oggi=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
 const dataIt=s=>{const [y,m,d]=String(s).slice(0,10).split('-');return `${d}/${m}/${y}`};
 function show(id){['s-login','s-pass','s-app'].forEach(s=>$('#'+s).hidden=s!==id);if(typeof instAgg==='function')instAgg()}
@@ -2374,7 +2399,7 @@ async function uffDocumenti(v){
 /* ================= HOME ================= */
 async function renderHome(v){
   const righe=Object.keys(st.q).filter(k=>byId[k.split(':')[0]]).length+st.extra.length;
-  v.innerHTML=`<p style="margin:4px 0 14px;font-size:18px">Ciao <b>${esc((ME.nome_stampa||ME.nome||'').toUpperCase())}</b>, cosa vuoi fare?</p>
+  v.innerHTML=`${document.documentElement.classList.contains('natale')?'<div class="nat-aug"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l4 6h-2.5l4 6H15l4.5 6h-15L9 14H6.500l4-6H8z"/><path d="M12 20v2"/></svg>Buone feste da Magrini</div>':''}<p style="margin:4px 0 14px;font-size:18px">Ciao <b>${esc((ME.nome_stampa||ME.nome||'').toUpperCase())}</b>, cosa vuoi fare?</p>
    <div class="home">
     <button class="tile big" data-go="fam"><b>Effettua un ordine</b><span>${righe?`Hai un carico in corso: ${righe} ${righe===1?'riga':'righe'}`:'Foglio di carico / presa ordini'}</span></button>
     <button class="tile" data-go="ord"><b>I miei ordini</b><span>Ultimi 31 giorni, con PDF da condividere</span></button>
@@ -2784,6 +2809,7 @@ $('#inst-b').onclick=async()=>{const t=instTipo();if(!t)return;
   $('#instg-b').innerHTML=INST_G[t];$('#instg').hidden=false};
 $('#instg-ok').onclick=()=>{$('#instg').hidden=true};$('#instg').onclick=e=>{if(e.target.id==='instg')$('#instg').hidden=true};
 try{matchMedia('(display-mode: standalone)').addEventListener('change',instAgg)}catch(e){}
+temaNatale();
 avvia();
 </script>
 </body>
