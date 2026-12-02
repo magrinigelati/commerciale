@@ -88,6 +88,7 @@ main{padding:14px 16px;max-width:720px;margin:0 auto}
 .fam{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px;text-align:left;display:flex;flex-direction:column;gap:4px;min-height:68px}
 .fam b{font-family:var(--f-display);font-weight:600;font-size:18px;line-height:1.1;text-transform:uppercase;letter-spacing:.02em}
 .fam span{font-size:13px;color:var(--muted)}
+.fam .fnov{align-self:flex-start;font-style:normal;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#fff;background:#c8102e;border-radius:999px;padding:2px 8px}
 .fam.has{border-color:var(--accent);box-shadow:inset 4px 0 0 var(--accent)}
 .fam.boxf{border-style:dashed;border-color:var(--warn)}
 .fam.has span{color:var(--accent-txt);font-weight:600}
@@ -753,7 +754,7 @@ function drawRes(){
   const rec=recent();
   r.innerHTML=((rec.length||ME.magazzino)?`<div class="fams" style="margin-top:12px">${rec.length?`<button class="fam" data-f="rec"><b>I più usati</b><span>${rec.length} prodotti che ordini spesso</span></button>`:''}${ME.magazzino?`<button class="fam" id="ottim"><b>Ottimizza dal magazzino</b><span>Bozza con quello che manca rispetto alle scorte</span></button>`:''}</div>`:'')+
    `<div class="lbl">Famiglie</div><div class="fams">${S.map((s,i)=>{const c=famCount(i),n=P.filter(p=>p[1]===i).length;
-     return `<button class="fam${c?' has':''}" data-f="${i}"><b>${esc(s)}</b><span>${c?c+' nel carico · ':''}${n} prodotti</span></button>`}).join('')}${PD.length?(()=>{const c=famCount('dol');return `<button class="fam dolc${c?' has':''}" data-f="dol"><b>${esc(DOLN)}</b><span>${c?c+' nel carico · ':''}${PD.length} prodotti · foglio di carico a parte</span></button>`})():''}</div>`;
+     return `<button class="fam${c?' has':''}" data-f="${i}"><b>${esc(s)}</b>${famNov(s)?'<i class="fnov">Novità</i>':''}<span>${c?c+' nel carico · ':''}${n} prodotti</span></button>`}).join('')}${PD.length?(()=>{const c=famCount('dol');return `<button class="fam dolc${c?' has':''}" data-f="dol"><b>${esc(DOLN)}</b><span>${c?c+' nel carico · ':''}${PD.length} prodotti · foglio di carico a parte</span></button>`})():''}</div>`;
   if(nCarico()&&!st.mod){r.insertAdjacentHTML('beforeend','<div id="svbox" style="margin-top:22px"></div>');svuotaBox($('#svbox'))}
   r.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{fam=b.dataset.f==='rec'?'rec':b.dataset.f==='dol'?'dol':+b.dataset.f;sub=null;nav();render();window.scrollTo(0,0)});
   const ot=$('#ottim');if(ot)ot.onclick=async()=>{ot.disabled=true;try{if(!MAG.G._ok){await magCarica();MAG.G._ok=1}if(!MAG._loaded){magLoad();MAG._loaded=1}await bozzaDaScorte()}catch(e){alert('Non riesco a leggere il magazzino: '+(e.message||e))}finally{ot.disabled=false}};
@@ -2113,6 +2114,9 @@ function apriFoto(f,titolo){
 
 /* ================= DOCUMENTI ================= */
 const CARTELLE=['Modulo ordini','Elenco gusti','Listini','Depliant e cataloghi','Foto prodotti','Certificazioni','Dichiarazioni','Altro'];
+// famiglie con l'etichetta "Novità" sul pulsante, fino alla data indicata (compresa); poi sparisce da sola
+const FAM_NOV={'Sfogliami':'2027-01-02'};
+const famNov=n=>!!FAM_NOV[n]&&oggi()<=FAM_NOV[n];
 const RUOLI_DOC=[['agente','Agenti'],['padroncino','Padroncini'],['concessionario','Concessionari']];
 const ordCart=c=>{const i=CARTELLE.indexOf(c);return i<0?CARTELLE.length-2:i}; // le cartelle nuove stanno prima di "Altro"
 function icona(p){return /\.(jpe?g|png|webp|gif)$/i.test(p)?'Foto':/\.pdf$/i.test(p)?'PDF':'File'}
