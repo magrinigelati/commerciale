@@ -280,6 +280,7 @@ a.btn{text-decoration:none}
 .dcard .dn b{display:block;font-size:15px;line-height:1.25;overflow-wrap:anywhere}
 .dcard .dn small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
 .dcard .btns{margin:auto 10px 10px;padding-top:10px;gap:6px}
+.dcard .btns .btn.largo{flex:1 1 100%}
 .dcard .btns .btn{flex:1 1 auto;padding:8px 6px;font-size:13px;text-align:center;justify-content:center}
 .oi{display:flex;align-items:center;gap:10px;padding:12px;border-top:1px solid var(--line);width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left}
 .oi:first-child{border-top:0}
@@ -2153,7 +2154,7 @@ function gruppi(docs){const g={};docs.forEach(d=>(g[d.categoria]=g[d.categoria]|
 async function riscrivi(G){for(let i=0;i<G.length;i++)for(let j=0;j<G[i][1].length;j++){const d=G[i][1][j],n=i*1000+j;if(d.ordine!==n){const {error}=await sb.from('documenti').update({ordine:n}).eq('id',d.id);if(error)throw error}}}
 let docCart=null,docDaHome=false;
 // pulsante unico: manda il link della pagina pubblica intera (tutti i documenti che l'ufficio ha reso pubblici)
-const cardPub=docs=>docs.some(d=>d.pubblico)?`<div class="card" style="margin-bottom:12px"><b>Condividili tutti</b><p class="note" style="margin:4px 0 10px">Un link solo con tutti i documenti da girare ai clienti.</p><button class="btn main" id="pub-tutti">Invia il link</button></div>`:'';
+const cardPub=docs=>docs.some(d=>d.pubblico)?`<div class="card" style="margin-bottom:12px"><b>Condividili tutti</b><p class="note" style="margin:4px 0 10px">Un link solo con tutti i documenti da girare ai clienti.</p><button class="btn main" id="pub-tutti">Condividi il link</button></div>`:'';
 async function renderDoc(v){
   v.innerHTML='<div class="empty">Carico i documenti…</div>';
   let docs;try{docs=await leggiDocumenti()}catch(e){v.innerHTML='<div class="empty">Non riesco a leggere i documenti. Riprova tra poco.</div>';return}
@@ -2167,7 +2168,7 @@ async function renderDoc(v){
   v.innerHTML=`<div class="back fissa"><button id="bk">‹ ${docDaHome?'Home':'Documenti'}</button><h2>${esc(docCart)}</h2></div>${cardPub(docs)}<div class="dgrid">${ds.map(d=>`<div class="dcard">
      <a class="dcop" href="${esc(d.url||'#')}" target="_blank" rel="noopener" data-da="${d.id}" aria-label="Apri ${esc(d.titolo)}">${d.cop?`<img src="${esc(d.cop)}" alt="" loading="lazy" onerror="this.outerHTML='<span class=dtipo>${icona(d.percorso)}</span>'">`:`<span class="dtipo">${icona(d.percorso)}</span>`}</a>
      <div class="dn"><b>${esc(d.titolo)}</b><small>aggiornato il ${new Date(d.caricato_il).toLocaleDateString('it-IT')}${UFF()?' · visibile a: '+esc(RUOLI_DOC.filter(([r])=>(d.ruoli||[]).includes(r)).map(([,l])=>l).join(', ')||'solo ufficio'):''}</small></div>
-     <div class="btns"><a class="btn sm" href="${esc(d.url||'#')}" target="_blank" rel="noopener" data-da="${d.id}">Apri</a><button class="btn sm" data-dd="${d.id}">Scarica</button><button class="btn sm main" data-ds="${d.id}">Condividi</button>${d.pubblico?`<button class="btn sm" data-dp="${d.id}">Invia link</button>`:(UFF()?`<button class="btn sm" data-dl="${d.id}">Copia link</button>`:'')}</div></div>`).join('')}</div>
+     <div class="btns"><a class="btn sm" href="${esc(d.url||'#')}" target="_blank" rel="noopener" data-da="${d.id}">Apri</a><button class="btn sm" data-dd="${d.id}">Scarica</button><button class="btn sm main largo" data-ds="${d.id}">Condividi file</button>${d.pubblico?`<button class="btn sm largo" data-dp="${d.id}">Condividi link</button>`:(UFF()?`<button class="btn sm" data-dl="${d.id}">Copia link</button>`:'')}</div></div>`).join('')}</div>
    <div class="msg" id="dmsg"></div>`;
   $('#bk').onclick=indietro;
   if(ds.some(d=>/\.pdf$/i.test(d.percorso)))caricaPdfjs().catch(()=>{});
@@ -2235,15 +2236,15 @@ function msgScaricato(nome){document.querySelectorAll('.scaricato').forEach(x=>x
 async function scaricaDoc(d,btn){const t=btn.textContent;btn.disabled=true;btn.textContent='Preparo…';
   try{const file=await prendiDoc(d);const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},3000);log('scarica_documento',d.titolo);msgScaricato(file.name)}
   catch(e){alert('Non riesco a scaricare il file: '+(e.message||e))}finally{btn.disabled=false;btn.textContent=t}}
-async function condividiDoc(d,btn){
+async function condividiDoc(d,btn){const et=btn.dataset.et||(btn.dataset.et=btn.textContent);
   const pronto=btn.dataset.pronto==='1';btn.disabled=true;if(!pronto)btn.textContent='Preparo…';
   try{const file=await prendiDoc(d);
-    if(!(navigator.canShare&&navigator.canShare({files:[file]}))){btn.disabled=false;btn.textContent='Condividi';await scaricaDoc(d,btn);alert('Da questo dispositivo non posso condividere direttamente: ho scaricato il file, allegalo tu nella chat.');return}
-    try{await navigator.share({files:[file],title:d.titolo});log('condividi_documento',d.titolo);btn.dataset.pronto='';btn.textContent='Condividi'}
-    catch(e){if(e&&e.name==='AbortError'){btn.textContent='Condividi';return}
+    if(!(navigator.canShare&&navigator.canShare({files:[file]}))){btn.disabled=false;btn.textContent=et;await scaricaDoc(d,btn);alert('Da questo dispositivo non posso condividere direttamente: ho scaricato il file, allegalo tu nella chat.');return}
+    try{await navigator.share({files:[file],title:d.titolo});log('condividi_documento',d.titolo);btn.dataset.pronto='';btn.textContent=et}
+    catch(e){if(e&&e.name==='AbortError'){btn.textContent=et;return}
       // file grande: il telefono vuole un nuovo tocco dopo il download
       if(e&&e.name==='NotAllowedError'&&!pronto){btn.dataset.pronto='1';btn.textContent='Pronto: tocca per condividere';return}throw e}}
-  catch(e){btn.dataset.pronto='';btn.textContent='Condividi';alert('Condivisione non riuscita: '+(e.message||e))}
+  catch(e){btn.dataset.pronto='';btn.textContent=et;alert('Condivisione non riuscita: '+(e.message||e))}
   finally{btn.disabled=false}
 }
 function slug(s){return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9.]+/g,'-').replace(/^-|-$/g,'').slice(0,60)||'file'}
@@ -2272,7 +2273,7 @@ async function uffDocumenti(v){
    <div class="field"><label for="df">File (PDF o foto, massimo 50 MB)</label><input id="df" type="file" accept=".pdf,image/*" required></div>
    <button class="btn main" id="dgo">Carica</button><div class="msg" id="dm"></div>
    <p class="note">Se nella stessa cartella esiste già un documento con lo stesso titolo, viene sostituito dalla nuova versione.</p></form></div>
-   <div class="card"><h3>Pagina pubblica</h3><p class="note" style="margin:0 0 8px">${docs.filter(d=>d.pubblico).length?`${docs.filter(d=>d.pubblico).length} ${docs.filter(d=>d.pubblico).length===1?'documento ha':'documenti hanno'} il link pubblico: chi riceve il link ${docs.filter(d=>d.pubblico).length===1?'lo':'li'} vede senza accesso. Agenti e padroncini trovano il pulsante "Invia link" nei documenti.`:'Nessun documento ha il link pubblico. Si attiva qui sotto, documento per documento, con il pulsante "Link pubblico".'}</p>${cartPub.length>1?`<p class="note" style="margin:0 0 6px">Ordine delle sezioni nella pagina pubblica (non cambia quello che vedono gli agenti):</p><div class="list" style="margin-bottom:10px">${cartPub.map((c,i)=>`<div class="oi cart"><div class="n"><b>${esc(c)}</b><small>${docs.filter(d=>d.pubblico&&d.categoria===c).length} con link pubblico</small></div><div class="mrow"><button class="btn" data-pu="${i}" ${i===0?'disabled':''} aria-label="Sposta su">▲</button><button class="btn" data-pd="${i}" ${i===cartPub.length-1?'disabled':''} aria-label="Sposta giù">▼</button></div></div>`).join('')}</div>`:''}${docs.some(d=>d.pubblico)?`<div class="btns" style="margin:0"><a class="btn" href="${PUB_URL}" target="_blank" rel="noopener">Apri la pagina</a><button class="btn" id="pub-copia">Copia il link</button></div>`:''}</div>
+   <div class="card"><h3>Pagina pubblica</h3><p class="note" style="margin:0 0 8px">${docs.filter(d=>d.pubblico).length?`${docs.filter(d=>d.pubblico).length} ${docs.filter(d=>d.pubblico).length===1?'documento ha':'documenti hanno'} il link pubblico: chi riceve il link ${docs.filter(d=>d.pubblico).length===1?'lo':'li'} vede senza accesso. Agenti e padroncini trovano il pulsante "Condividi link" nei documenti.`:'Nessun documento ha il link pubblico. Si attiva qui sotto, documento per documento, con il pulsante "Link pubblico".'}</p>${cartPub.length>1?`<p class="note" style="margin:0 0 6px">Ordine delle sezioni nella pagina pubblica (non cambia quello che vedono gli agenti):</p><div class="list" style="margin-bottom:10px">${cartPub.map((c,i)=>`<div class="oi cart"><div class="n"><b>${esc(c)}</b><small>${docs.filter(d=>d.pubblico&&d.categoria===c).length} con link pubblico</small></div><div class="mrow"><button class="btn" data-pu="${i}" ${i===0?'disabled':''} aria-label="Sposta su">▲</button><button class="btn" data-pd="${i}" ${i===cartPub.length-1?'disabled':''} aria-label="Sposta giù">▼</button></div></div>`).join('')}</div>`:''}${docs.some(d=>d.pubblico)?`<div class="btns" style="margin:0"><a class="btn" href="${PUB_URL}" target="_blank" rel="noopener">Apri la pagina</a><button class="btn" id="pub-copia">Copia il link</button></div>`:''}</div>
    ${docs.some(d=>!d.cop)?`<div class="card"><h3>Copertine</h3><p class="note" style="margin:0 0 8px">${docs.filter(d=>!d.cop).length} ${docs.filter(d=>!d.cop).length===1?'documento non ha':'documenti non hanno'} ancora la copertina (l'anteprima della prima pagina che vedono gli agenti).</p><button class="btn" id="cop-go">Crea le copertine mancanti</button><div class="msg" id="cop-m"></div></div>`:''}
    ${G.length?`<div class="card"><h3>Cartelle</h3><p class="note" style="margin:0 0 8px">L'ordine qui è quello che vedono gli agenti nella pagina iniziale.</p><div class="list">${G.map(([c,ds],i)=>`<div class="oi cart" style="flex-wrap:wrap"><div class="n"><b>${esc(c)}</b><small>${ds.length} ${ds.length===1?'documento':'documenti'}</small></div>
      <div class="mrow"><button class="btn" data-su="${i}" ${i===0?'disabled':''} aria-label="Sposta su">▲</button><button class="btn" data-giu="${i}" ${i===G.length-1?'disabled':''} aria-label="Sposta giù">▼</button><button class="btn" data-ren="${i}">Rinomina</button></div><div id="rn${i}" style="width:100%"></div></div>`).join('')}</div><div class="msg" id="cm"></div></div>`:''}
