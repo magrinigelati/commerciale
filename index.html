@@ -451,8 +451,6 @@ body.medit .mwrap .mtool{margin:0 0 6px}
 body.medit .mwrap .mtool .note{display:none}
 /* ===== tema di Natale: attivo da solo fino al 6 gennaio, poi torna il blu (vedi temaNatale) ===== */
 :root.natale{--head:#a51226;--accent:#a51226;--accent-ink:#ffffff;--tab-on:#f6c84c;--ice:#f6e7e6;--line:#ecd3d2;--bg:#fbf7f3}
-:root.natale[data-theme="dark"]{--head:#7c0d1c;--accent:#f6c84c;--accent-ink:#3a0a10;--ice:#3a1820;--line:#4a2630;--bg:#170c10;--surface:#24141a}
-@media (prefers-color-scheme:dark){:root.natale:not([data-theme="light"]){--head:#7c0d1c;--accent:#f6c84c;--accent-ink:#3a0a10;--ice:#3a1820;--line:#4a2630;--bg:#170c10;--surface:#24141a}}
 .natale .top{background:linear-gradient(180deg,#b3162c,#99101f)}
 .natale .top::after{content:"";display:block;height:14px;margin:8px -16px -1px;background:radial-gradient(circle at 12px 16px,var(--bg) 13px,transparent 14px) 0 0/24px 14px repeat-x}
 .natale .tile.big{background:linear-gradient(135deg,#b3162c,#8d0e1c);border-color:#8d0e1c;position:relative;overflow:hidden}
@@ -461,8 +459,29 @@ body.medit .mwrap .mtool .note{display:none}
 .natale .tile.big>*{position:relative;z-index:1}
 :root.natale:not([data-theme="dark"]) .tile.cat{background:linear-gradient(135deg,#fdf3dc,#f8e3b4);border-color:#e9cf8f}
 :root.natale:not([data-theme="dark"]) .tile.cat span{color:#6b5a2e}
-.nat-aug{display:inline-flex;align-items:center;gap:8px;margin:0 0 12px;padding:6px 12px;border-radius:999px;background:#fff;border:1px solid #ecd3d2;color:#a51226;font-weight:600;font-size:14px}
+.nat-aug-w{text-align:center;margin:22px 0 4px}
+.nat-aug{display:inline-flex;align-items:center;gap:8px;margin:0;padding:6px 12px;border-radius:999px;background:#fff;border:1px solid #ecd3d2;color:#a51226;font-weight:600;font-size:14px}
 .nat-aug svg{width:24px;height:24px;flex:0 0 auto}
+:root.natale[data-theme="dark"]{--bg:#0c1428;--surface:#152040;--ink:#e8edfa;--muted:#9aa8cc;--line:#24325a;--ice:#1c2a52;--accent:#f2b705;--accent-ink:#14213d;--head:#16295e;--tab-on:#f6c84c}
+:root.natale[data-theme="dark"] .top{background:radial-gradient(1.4px 1.4px at 8% 30%,#fff 60%,transparent),radial-gradient(1.2px 1.2px at 22% 70%,#fff 60%,transparent),radial-gradient(1.6px 1.6px at 37% 22%,#ffe9a8 60%,transparent),radial-gradient(1px 1px at 49% 58%,#fff 60%,transparent),radial-gradient(1.4px 1.4px at 63% 34%,#fff 60%,transparent),radial-gradient(1.1px 1.1px at 74% 76%,#fff 60%,transparent),radial-gradient(1.5px 1.5px at 86% 26%,#ffe9a8 60%,transparent),radial-gradient(1px 1px at 94% 62%,#fff 60%,transparent),var(--head)}
+:root.natale[data-theme="dark"] .top::after{display:none}
+:root.natale[data-theme="dark"] .top::before{content:"";position:absolute;right:78px;top:3px;width:54px;height:31px;pointer-events:none;background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 90'%3E%3Cg stroke='%23f6c84c' stroke-linecap='round' fill='none' opacity='.8'%3E%3Cpath d='M96 44C70 52 40 62 6 82' stroke-width='5'/%3E%3Cpath d='M100 36C74 38 46 44 16 54' stroke-width='3.5'/%3E%3Cpath d='M104 52C84 62 62 74 40 88' stroke-width='3'/%3E%3C/g%3E%3Cpath fill='%23f6c84c' d='M122 8l7.6 17.2 18.7 1.9-14 12.6 4 18.4L122 48.6 105.7 58.1l4-18.4-14-12.6 18.7-1.9z'/%3E%3C/svg%3E")}
+:root.natale[data-theme="dark"] .tile.big{background:var(--accent);border-color:var(--accent)}
+:root.natale[data-theme="dark"] .tile.big::before,:root.natale[data-theme="dark"] .tile.big::after{display:none}
+:root.natale[data-theme="dark"] body{background-image:radial-gradient(1.2px 1.2px at 12% 18%,rgba(255,255,255,.55) 60%,transparent),radial-gradient(1px 1px at 31% 62%,rgba(255,255,255,.4) 60%,transparent),radial-gradient(1.4px 1.4px at 58% 33%,rgba(255,233,168,.5) 60%,transparent),radial-gradient(1px 1px at 77% 81%,rgba(255,255,255,.4) 60%,transparent),radial-gradient(1.2px 1.2px at 91% 47%,rgba(255,255,255,.5) 60%,transparent);background-size:340px 420px;background-attachment:fixed}
+:root.natale[data-theme="dark"] #neve i{box-shadow:none}
+:root.natale[data-theme="dark"] .nat-aug{background:var(--surface);border-color:var(--line);color:#ffd9a0}
+@media (prefers-color-scheme:dark){
+:root.natale:not([data-theme="light"]){--bg:#0c1428;--surface:#152040;--ink:#e8edfa;--muted:#9aa8cc;--line:#24325a;--ice:#1c2a52;--accent:#f2b705;--accent-ink:#14213d;--head:#16295e;--tab-on:#f6c84c}
+:root.natale:not([data-theme="light"]) .top{background:radial-gradient(1.4px 1.4px at 8% 30%,#fff 60%,transparent),radial-gradient(1.2px 1.2px at 22% 70%,#fff 60%,transparent),radial-gradient(1.6px 1.6px at 37% 22%,#ffe9a8 60%,transparent),radial-gradient(1px 1px at 49% 58%,#fff 60%,transparent),radial-gradient(1.4px 1.4px at 63% 34%,#fff 60%,transparent),radial-gradient(1.1px 1.1px at 74% 76%,#fff 60%,transparent),radial-gradient(1.5px 1.5px at 86% 26%,#ffe9a8 60%,transparent),radial-gradient(1px 1px at 94% 62%,#fff 60%,transparent),var(--head)}
+:root.natale:not([data-theme="light"]) .top::after{display:none}
+:root.natale:not([data-theme="light"]) .top::before{content:"";position:absolute;right:78px;top:3px;width:54px;height:31px;pointer-events:none;background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 90'%3E%3Cg stroke='%23f6c84c' stroke-linecap='round' fill='none' opacity='.8'%3E%3Cpath d='M96 44C70 52 40 62 6 82' stroke-width='5'/%3E%3Cpath d='M100 36C74 38 46 44 16 54' stroke-width='3.5'/%3E%3Cpath d='M104 52C84 62 62 74 40 88' stroke-width='3'/%3E%3C/g%3E%3Cpath fill='%23f6c84c' d='M122 8l7.6 17.2 18.7 1.9-14 12.6 4 18.4L122 48.6 105.7 58.1l4-18.4-14-12.6 18.7-1.9z'/%3E%3C/svg%3E")}
+:root.natale:not([data-theme="light"]) .tile.big{background:var(--accent);border-color:var(--accent)}
+:root.natale:not([data-theme="light"]) .tile.big::before,:root.natale:not([data-theme="light"]) .tile.big::after{display:none}
+:root.natale:not([data-theme="light"]) body{background-image:radial-gradient(1.2px 1.2px at 12% 18%,rgba(255,255,255,.55) 60%,transparent),radial-gradient(1px 1px at 31% 62%,rgba(255,255,255,.4) 60%,transparent),radial-gradient(1.4px 1.4px at 58% 33%,rgba(255,233,168,.5) 60%,transparent),radial-gradient(1px 1px at 77% 81%,rgba(255,255,255,.4) 60%,transparent),radial-gradient(1.2px 1.2px at 91% 47%,rgba(255,255,255,.5) 60%,transparent);background-size:340px 420px;background-attachment:fixed}
+:root.natale:not([data-theme="light"]) #neve i{box-shadow:none}
+:root.natale:not([data-theme="light"]) .nat-aug{background:var(--surface);border-color:var(--line);color:#ffd9a0}
+}
 #neve{position:fixed;inset:0;z-index:4;pointer-events:none;overflow:hidden}
 #neve i{position:absolute;top:-12px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(165,18,38,.18);animation:nevica linear infinite}
 @keyframes nevica{to{transform:translate3d(var(--dx),105vh,0)}}
@@ -530,7 +549,7 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v)
 // tema di Natale: dal giorno in cui e' stato pubblicato fino al 6 gennaio 2027 compreso; dal 7 gennaio torna tutto come prima, da solo
 const NATALE_FINO='2027-01-06';
 function temaNatale(){const on=oggi()<=NATALE_FINO;document.documentElement.classList.toggle('natale',on);
-  const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=on?'#a51226':'#23408f';
+  const m=document.querySelector('meta[name="theme-color"]');const sc=document.documentElement.dataset.theme==='dark'||(document.documentElement.dataset.theme!=='light'&&window.matchMedia&&matchMedia('(prefers-color-scheme:dark)').matches);if(m)m.content=on&&!sc?'#a51226':'#23408f';
   let n=document.getElementById('neve');if(!on){if(n)n.remove();return}
   if(n)return;n=document.createElement('div');n.id='neve';n.setAttribute('aria-hidden','true');
   for(let k=0;k<22;k++){const f=document.createElement('i'),d=3+Math.random()*5;f.style.cssText=`left:${Math.random()*100}%;width:${d}px;height:${d}px;opacity:${(.55+Math.random()*.4).toFixed(2)};--dx:${Math.round(Math.random()*60-30)}px;animation-duration:${(9+Math.random()*10).toFixed(1)}s;animation-delay:-${(Math.random()*18).toFixed(1)}s`;n.appendChild(f)}
@@ -2400,7 +2419,7 @@ async function uffDocumenti(v){
 /* ================= HOME ================= */
 async function renderHome(v){
   const righe=Object.keys(st.q).filter(k=>byId[k.split(':')[0]]).length+st.extra.length;
-  v.innerHTML=`${document.documentElement.classList.contains('natale')?'<div class="nat-aug"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 24c1-9 5-16 13-18 4-1 7 1 9 5l-5 1c-1 4-1 8 0 12z" fill="#c8182f"/><rect x="3" y="22" width="23" height="6" rx="3" fill="#fff" stroke="#e3c9c9"/><circle cx="28.5" cy="11.5" r="3" fill="#fff" stroke="#e3c9c9"/></svg>Buone feste da Magrini</div>':''}<p style="margin:4px 0 14px;font-size:18px">Ciao <b>${esc((ME.nome_stampa||ME.nome||'').toUpperCase())}</b>, cosa vuoi fare?</p>
+  v.innerHTML=`<p style="margin:4px 0 14px;font-size:18px">Ciao <b>${esc((ME.nome_stampa||ME.nome||'').toUpperCase())}</b>, cosa vuoi fare?</p>
    <div class="home">
     <button class="tile big" data-go="fam"><b>Effettua un ordine</b><span>${righe?`Hai un carico in corso: ${righe} ${righe===1?'riga':'righe'}`:'Foglio di carico / presa ordini'}</span></button>
     <button class="tile" data-go="ord"><b>I miei ordini</b><span>Ultimi 31 giorni, con PDF da condividere</span></button>
@@ -2408,7 +2427,7 @@ async function renderHome(v){
     <div id="hdoc" style="display:contents"><button class="tile" data-go="foto"><b>Foto prodotti</b><span>Per famiglia, da scaricare o condividere</span></button></div>
     ${catAbilitato()?`<button class="tile cat" data-go="cat"><b>Crea il catalogo per il tuo cliente</b> <span class="nov">novità</span><span>Inserisci il logo del cliente, i prodotti scelti ed i suoi prezzi al pubblico: crea il PDF o un file immagine da stampare o condividere</span></button>`:''}
     ${['ufficio','admin'].includes(ME.ruolo)?'<button class="tile uff" data-go="uff"><b>Ufficio</b><span>Ordini ricevuti, account, documenti</span></button>':''}
-   </div>`;
+   </div>${document.documentElement.classList.contains('natale')?'<div class="nat-aug-w"><div class="nat-aug"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 24c1-9 5-16 13-18 4-1 7 1 9 5l-5 1c-1 4-1 8 0 12z" fill="#c8182f"/><rect x="3" y="22" width="23" height="6" rx="3" fill="#fff" stroke="#e3c9c9"/><circle cx="28.5" cy="11.5" r="3" fill="#fff" stroke="#e3c9c9"/></svg>Buone feste da Magrini</div></div>':''}`;
   v.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
   try{const docs=await leggiDocumenti();const G=gruppi(docs);const h=$('#hdoc');if(!h)return;
     // "Foto prodotti" sta subito dopo la cartella dei depliant; se quella cartella non c'è, resta prima delle cartelle
