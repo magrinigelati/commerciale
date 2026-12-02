@@ -2251,6 +2251,7 @@ async function uffDocumenti(v){
    <div class="field" id="dcn-w" hidden><label for="dcn">Nome nuova cartella</label><input id="dcn" placeholder="es. Schede tecniche"></div>
    <div class="field"><label for="dt">Titolo</label><input id="dt" placeholder="es. Certificato IFS Food 2026" required></div></div>
    <div class="field"><label>Chi lo vede</label><div class="mrow">${RUOLI_DOC.map(([r,l])=>`<label style="display:flex;gap:6px;align-items:center;font-weight:500"><input type="checkbox" name="dr" value="${r}" ${r!=='concessionario'?'checked':''}> ${l}</label>`).join('')}</div></div>
+   <div class="field"><label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="dpubn"> Link pubblico: i clienti lo vedono dal link, senza accesso</label><small class="note" style="display:block;margin-top:4px">Si spunta da sola nelle cartelle che hanno già documenti con il link pubblico.</small></div>
    <div class="field"><label for="df">File (PDF o foto, massimo 50 MB)</label><input id="df" type="file" accept=".pdf,image/*" required></div>
    <button class="btn main" id="dgo">Carica</button><div class="msg" id="dm"></div>
    <p class="note">Se nella stessa cartella esiste già un documento con lo stesso titolo, viene sostituito dalla nuova versione.</p></form></div>
@@ -2277,7 +2278,8 @@ async function uffDocumenti(v){
       try{const r=await fetch(L[i].url);if(!r.ok)throw new Error('file non raggiungibile');if(await creaCopertina(await r.blob(),L[i].percorso))ok++;else no.push(L[i].titolo)}catch(e){no.push(L[i].titolo)}}
     if(no.length){m.className='msg err';m.textContent=`Create ${ok}. Non riuscite: ${no.join(', ')}.`;b.disabled=false}else uffDocumenti(v)};
   const unisci={};function confirmUnisci(i){if(unisci[i])return true;unisci[i]=1;return false}
-  $('#dc').onchange=()=>{$('#dcn-w').hidden=$('#dc').value!=='__nuova'};
+  const pubCart=()=>{$('#dpubn').checked=docs.some(d=>d.categoria===$('#dc').value&&d.pubblico)};pubCart();
+  $('#dc').onchange=()=>{$('#dcn-w').hidden=$('#dc').value!=='__nuova';pubCart()};
   $('#fd').onsubmit=async e=>{e.preventDefault();const m=$('#dm');const err=s=>{m.className='msg err';m.textContent=s};
     const cat=$('#dc').value==='__nuova'?$('#dcn').value.trim():$('#dc').value;const titolo=$('#dt').value.trim();const file=$('#df').files[0];
     const ruoli=[...document.querySelectorAll('[name=dr]:checked')].map(x=>x.value);
@@ -2291,7 +2293,7 @@ async function uffDocumenti(v){
     const old=docs.filter(d=>d.categoria===cat&&d.titolo.toLowerCase()===titolo.toLowerCase());
     let res;
     if(old.length){res=await sb.from('documenti').update({percorso,ruoli,caricato_il:new Date().toISOString()}).eq('id',old[0].id);if(!res.error)await sb.storage.from('documenti').remove([old[0].percorso,copDi(old[0].percorso)])}
-    else res=await sb.from('documenti').insert({titolo,categoria:cat,percorso,ruoli,ordine:ordDi(cat)});
+    else res=await sb.from('documenti').insert({titolo,categoria:cat,percorso,ruoli,ordine:ordDi(cat),pubblico:$('#dpubn').checked});
     $('#dgo').disabled=false;
     if(res.error){await sb.storage.from('documenti').remove([percorso]);return err('Salvataggio non riuscito: '+res.error.message)}
     m.textContent='Creo la copertina…';try{await creaCopertina(file,percorso)}catch(e){} // se non riesce il documento resta comunque caricato, senza copertina
