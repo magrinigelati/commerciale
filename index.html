@@ -1343,7 +1343,7 @@ function renderGiac(v){
 // di Carico/Scarico restano come sono. MAG.cor = {chiave: quantita' reale}; per azzerare tutto e ripartire c'e' l'Inventario.
 function corApri(){const b=$('#gcor');if(!b)return;b.onclick=async()=>{
   if(magRiep().n||magRiep().ns){await mChiedi({t:'Prima conferma le variazioni',s:'Hai ancora carichi o scarichi da confermare: vai in Carico/Scarico e premi Conferma, poi torna qui a modificare la giacenza.',ok:'Ok'});return}
-  MAG.cor={};MAG.corQ='';MAG.gsv='el';magSave();render()}}
+  MAG.cor={};MAG.corQ='';MAG.corFam=null;MAG.gsv='el';magSave();render()}}
 const corVal=k=>MAG.cor[k]!=null?MAG.cor[k]:(k[0]==='A'?giacA(k):giac(...k.split(':').map(Number)));
 function corSet(k,v){const g=k[0]==='A'?giacA(k):giac(...k.split(':').map(Number));v=Math.max(0,Math.min(99999,parseInt(v)||0));if(v===g)delete MAG.cor[k];else MAG.cor[k]=v;magSave();bar()}
 function corRiga(k){const a=k[0]==='A',[id,vi]=a?[0,0]:k.split(':').map(Number),p=a?null:byId[id],g=a?giacA(k):giac(id,vi),c=MAG.cor[k],val=c!=null?c:g;
@@ -1356,16 +1356,24 @@ function corBind(root){
   root.querySelectorAll('[data-cs]').forEach(b=>b.onclick=()=>{const k=b.dataset.k,id=k[0]==='A'?0:+k.split(':')[0];corSet(k,corVal(k)+(+b.dataset.cs)*(id?fU(id,k):1));corAgg(k)});
   root.querySelectorAll('[data-ci]').forEach(i=>{i.onfocus=()=>i.select();i.onchange=()=>{const k=i.dataset.ci,id=k[0]==='A'?0:+k.split(':')[0];corSet(k,id?daV(id,k,i.value,corVal(k)):i.value);corAgg(k)}})}
 function renderCor(v){
-  v.innerHTML=`<div class="card" style="margin-bottom:10px"><b>Modifica giacenza</b><p class="note" style="margin:4px 0 8px">Scrivi <b>quanti ne hai davvero</b> sul mezzo. Per aggiungere un prodotto che non c'è, cercalo qui sotto; per toglierlo, mettilo a zero. Le vendite (rosso) e i carichi (verde) di Carico/Scarico <b>restano come sono</b>. Alla fine premi <b>Salva correzioni</b> in basso.</p><button class="btn sm" id="corann">Annulla, non modificare</button></div>
+  v.innerHTML=`<div class="card" style="margin-bottom:10px"><b>Modifica giacenza</b><p class="note" style="margin:4px 0 8px">Scrivi <b>quanti ne hai davvero</b> sul mezzo. Per aggiungere un prodotto che non c'è, cercalo qui sotto oppure apri la sua famiglia in fondo all'elenco; per toglierlo, mettilo a zero. Le vendite (rosso) e i carichi (verde) di Carico/Scarico <b>restano come sono</b>. Alla fine premi <b>Salva correzioni</b> in basso.</p><button class="btn sm" id="corann">Annulla, non modificare</button></div>
    <input class="search" id="corq" type="search" placeholder="Cerca un prodotto, anche se non è in giacenza…" value="${esc(MAG.corQ||'')}" autocomplete="off"><div id="corl"></div>`;
   $('#corann').onclick=async()=>{const n=Object.keys(MAG.cor).length;if(n&&!(await mChiedi({t:'Annullare le correzioni?',s:'Hai '+n+(n===1?' correzione non salvata':' correzioni non salvate')+': se annulli la giacenza resta com\'era.',ok:'Sì, annulla'})))return;MAG.cor=null;MAG.corQ='';magSave();render()};
   const draw=()=>{const q=(MAG.corQ||'').trim(),r=$('#corl');let list,arts=artLista('giac');
+    const inG=new Set(Object.keys(MAG.G).filter(k=>k!=='_ok'&&MAG.G[k]>0).concat(Object.keys(MAG.cor)));
+    // una famiglia aperta: tutte le sue referenze, anche quelle che non hai, per aggiungerle senza cercarle una per una
+    if(q.length<2&&MAG.corFam!=null){const fi=MAG.corFam,L=P.filter(p=>p[1]===fi).flatMap(p=>p[6].map((vv,vi)=>[p,vi]).filter(([vv,vi])=>p[6].length===1||vv[4]||inG.has(gk(p[0],vi))));
+      const perSez=[];L.forEach(x=>{let g=perSez.find(y=>y[0]===x[0][7]);if(!g){g=[x[0][7],[]];perSez.push(g)}g[1].push(x)});
+      r.innerHTML=`<div class="back fissa"><button id="corbk">‹ Famiglie</button><h2>${esc(S[fi])}</h2></div>`+perSez.map(([sez,xs])=>`${sez&&sez.toLowerCase()!==S[fi].toLowerCase()?`<div class="lbl sub">${esc(sez)}</div>`:''}<div class="list">${xs.map(([p,vi])=>corRiga(gk(p[0],vi))).join('')}</div>`).join('');
+      $('#corbk').onclick=()=>{MAG.corFam=null;draw();window.scrollTo(0,0)};corBind(r);return}
+    const fams=()=>`<div class="lbl">Aggiungi da famiglia</div><div class="fams">${S.map((nm,i)=>{const c=[...inG].filter(k=>k[0]!=='A'&&byId[k.split(':')[0]]&&byId[k.split(':')[0]][1]===i).length,n=P.filter(p=>p[1]===i).length;return `<button class="fam${c?' has':''}" data-corf="${i}"><b>${esc(nm)}</b><span>${c?c+' in giacenza · ':''}${n} prodotti</span></button>`}).join('')}</div>`;
+    const famBind=()=>r.querySelectorAll('[data-corf]').forEach(b=>b.onclick=()=>{MAG.corFam=+b.dataset.corf;draw();window.scrollTo(0,0)});
     if(q.length>1){list=search(q).slice(0,40).flatMap(p=>p[6].map((x,vi)=>[p,vi]));arts=arts.filter(k=>norm(artNome(k)).includes(norm(q)))}
     else{const keys=new Set(Object.keys(MAG.G).filter(k=>k!=='_ok'&&MAG.G[k]>0).concat(Object.keys(MAG.cor).filter(k=>k[0]!=='A')));
       list=[...keys].map(k=>{const [id,vi]=k.split(':').map(Number);return byId[id]?[byId[id],vi]:null}).filter(Boolean).sort((a,b)=>P.indexOf(a[0])-P.indexOf(b[0])||a[1]-b[1])}
-    if(!list.length&&!arts.length){r.innerHTML=`<div class="empty">${q.length>1?'Nessun prodotto con questo nome.':'Magazzino vuoto: cerca un prodotto qui sopra per aggiungerlo.'}</div>`;return}
+    if(!list.length&&!arts.length){r.innerHTML=`<div class="empty">${q.length>1?'Nessun prodotto con questo nome.':'Magazzino vuoto: cerca un prodotto qui sopra oppure apri una famiglia.'}</div>`+(q.length>1?'':fams());famBind();return}
     const groups=[];list.forEach(x=>{let g=groups.find(y=>y[0]===x[0][1]);if(!g){g=[x[0][1],[]];groups.push(g)}g[1].push(x)});
-    r.innerHTML=groups.map(([fi,xs])=>`<div class="lbl">${esc(S[fi])}</div><div class="list">${xs.map(([p,vi])=>corRiga(gk(p[0],vi))).join('')}</div>`).join('')+(arts.length?`<div class="lbl">Articoli aggiunti</div><div class="list">${arts.map(corRiga).join('')}</div>`:'');corBind(r)};
+    r.innerHTML=groups.map(([fi,xs])=>`<div class="lbl">${esc(S[fi])}</div><div class="list">${xs.map(([p,vi])=>corRiga(gk(p[0],vi))).join('')}</div>`).join('')+(arts.length?`<div class="lbl">Articoli aggiunti</div><div class="list">${arts.map(corRiga).join('')}</div>`:'')+(q.length>1?'':fams());corBind(r);famBind()};
   $('#corq').oninput=e=>{MAG.corQ=e.target.value;draw()};draw();bar()}
 // Modulo della giacenza: solo lettura, giacenza in blu
 const MM_GIAC={solo:true,get:(id,vi)=>giac(id,vi),set:()=>{},testo:e=>{const g=giac(e.id,e.vi);return g?`<span class="gb">${fqC(e.id,g)}</span>`:''},
