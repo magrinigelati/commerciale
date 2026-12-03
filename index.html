@@ -206,7 +206,7 @@ textarea{width:100%;min-height:140px;padding:12px;border:1px solid var(--line);b
 .pz-r{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:baseline;padding:9px 12px;border-top:1px solid var(--line)}
 .pz-box>.pz-r:first-child,.pz-sez+.pz-r{border-top:0}
 .pz-r .n{font-weight:600;overflow-wrap:anywhere}.pz-r .n small{display:block;font-weight:400;color:var(--muted);font-size:13px}
-.pz-r .c{grid-column:1;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.pz-r .c{grid-column:1;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}.pz-r .c b{font-size:16px;font-weight:700;color:var(--ink);letter-spacing:.02em}
 .pz-r .p{grid-row:1/span 2;grid-column:2;text-align:right;font-weight:700;font-size:17px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .pz-r .p small{display:block;font-weight:400;font-size:12px;color:var(--muted)}.pz-r .p.nd{font-weight:400;color:var(--muted);font-size:15px}
 .pz-r .p button{display:block;margin:3px 0 0 auto;border:0;background:none;color:var(--muted);font:inherit;font-size:12px;text-decoration:underline;cursor:pointer;padding:2px 0}
@@ -2894,7 +2894,7 @@ async function renderPrz(v){
           if(przQ.trim()&&!(w.length&&w.every(x=>t.includes(x)))&&!(cod&&cod.toLowerCase().includes(cq)))return;
           if(p[7]!==sez){sez=p[7];if(sez)b+=`<div class="pz-sez">${esc(sez)}</div>`}
           const et=p[6].length>1?vLab(va):'',pr=r?euro(r.prezzo):(va[7]&&va[7].prezzo?euro(va[7].prezzo):null),kg=r&&String(r.um).toUpperCase()==='KG';
-          b+=`<div class="pz-r"><div class="n">${esc(p[2])}${et?`<small>${esc(et)}</small>`:''}</div><div class="c">${cod?'cod. '+esc(cod):'senza codice'}</div><div class="p${pr?'':' nd'}">${pr||'n.d.'}${kg?'<small>al kg</small>':''}${uff&&r&&r.manuale?'<small>corretto a mano</small>':''}${uff&&cod?`<button data-pzc="${esc(cod)}" data-pzn="${esc(p[2]+(et?' · '+et:''))}">correggi</button>`:''}</div></div>`;n++})});
+          b+=`<div class="pz-r"><div class="n">${esc(p[2])}${et?`<small>${esc(et)}</small>`:''}</div><div class="c">${cod?'cod. <b>'+esc(cod)+'</b>':'senza codice'}</div><div class="p${pr?'':' nd'}">${pr||'n.d.'}${kg?'<small>al kg</small>':''}${uff&&r&&r.manuale?'<small>corretto a mano</small>':''}${uff&&cod?`<button data-pzc="${esc(cod)}" data-pzn="${esc(p[2]+(et?' · '+et:''))}">correggi</button>`:''}</div></div>`;n++})});
       if(b)h+=`<div class="pz-fam">${esc(fn)}</div><div class="pz-box">${b}</div>`});
     $('#pz-l').innerHTML=h||'<div class="empty">Nessun prodotto trovato.</div>';
     $('#pz-l').querySelectorAll('[data-pzc]').forEach(bt=>bt.onclick=()=>przCorreggi(bt.dataset.pzc,bt.dataset.pzn,v))};
