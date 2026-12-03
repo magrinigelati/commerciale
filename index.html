@@ -52,15 +52,12 @@
 :root[data-theme="dark"] .qbox .chips button{background:#152040;color:#e8edfa;border-color:#2f4278}
 :root[data-theme="dark"] .qbox .chips button[aria-pressed=true]{background:#4f7cff;color:#fff;border-color:#4f7cff}
 :root[data-theme="dark"] .qbox input{background:#152040;color:#e8edfa}
-:root[data-theme="dark"] .tile.cat{background:linear-gradient(135deg,#1e2a52,#4a4430);border-color:#7a6c45;color:#fff3d1}
-:root[data-theme="dark"] .tile.cat span{color:#eadfbf}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .qbox{background:#13254d;border-color:#4f7cff}
 :root:not([data-theme="light"]) .qbox label{color:#e8edfa}
 :root:not([data-theme="light"]) .qbox .chips button{background:#152040;color:#e8edfa;border-color:#2f4278}
 :root:not([data-theme="light"]) .qbox .chips button[aria-pressed=true]{background:#4f7cff;color:#fff;border-color:#4f7cff}
 :root:not([data-theme="light"]) .qbox input{background:#152040;color:#e8edfa}
-:root:not([data-theme="light"]) .tile.cat{background:linear-gradient(135deg,#1e2a52,#4a4430);border-color:#7a6c45;color:#fff3d1}
-:root:not([data-theme="light"]) .tile.cat span{color:#eadfbf}}
+}
 
 body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.4;padding-bottom:92px}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -252,8 +249,7 @@ a.btn{text-decoration:none}
 .tile span{font-size:13px;color:var(--muted)}
 .tile.big{grid-column:1/-1;background:var(--accent);border-color:var(--accent);color:var(--accent-ink);min-height:120px;justify-content:flex-end}
 .tile.big b{font-size:28px}.tile.big span{color:var(--accent-ink);opacity:.85}
-.tile.cat{grid-column:1/-1;background:linear-gradient(135deg,#e6f4ff,#cfe8fb);border-color:#a9d2f2}
-.tile.cat span{color:#3d5a73}
+.tile.cat{grid-column:1/-1}
 
 .tile.uff{grid-column:1/-1;border-style:dashed}
 .brand #esci{padding:6px 12px}
@@ -458,8 +454,6 @@ body.medit .mwrap .mtool .note{display:none}
 .natale .tile.big::after{content:"";position:absolute;right:128px;top:6px;width:120px;height:108px;opacity:.75;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' opacity='.35'%3E%3Cpath d='M60 12v96M18 36l84 48M18 84l84-48'/%3E%3Cpath d='M60 28l-9-9M60 28l9-9M60 92l-9 9M60 92l9 9M32 44l-12 3M32 44l-3-12M88 76l12-3M88 76l3 12M32 76l-12-3M32 76l-3 12M88 44l12 3M88 44l3-12'/%3E%3C/g%3E%3C/svg%3E") no-repeat 62px 4px/44px 44px,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' opacity='.35'%3E%3Cpath d='M60 12v96M18 36l84 48M18 84l84-48'/%3E%3Cpath d='M60 28l-9-9M60 28l9-9M60 92l-9 9M60 92l9 9M32 44l-12 3M32 44l-3-12M88 76l12-3M88 76l3 12M32 76l-12-3M32 76l-3 12M88 44l12 3M88 44l3-12'/%3E%3C/g%3E%3C/svg%3E") no-repeat 6px 56px/30px 30px,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' opacity='.35'%3E%3Cpath d='M60 12v96M18 36l84 48M18 84l84-48'/%3E%3Cpath d='M60 28l-9-9M60 28l9-9M60 92l-9 9M60 92l9 9M32 44l-12 3M32 44l-3-12M88 76l12-3M88 76l3 12M32 76l-12-3M32 76l-3 12M88 44l12 3M88 44l3-12'/%3E%3C/g%3E%3C/svg%3E") no-repeat 96px 70px/22px 22px}
 .natale .top::before{content:"";position:absolute;right:78px;top:3px;width:54px;height:31px;pointer-events:none;background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 90'%3E%3Cg stroke='%23f6c84c' stroke-linecap='round' fill='none' opacity='.75'%3E%3Cpath d='M96 44C70 52 40 62 6 82' stroke-width='5'/%3E%3Cpath d='M100 36C74 38 46 44 16 54' stroke-width='3.5'/%3E%3Cpath d='M104 52C84 62 62 74 40 88' stroke-width='3'/%3E%3C/g%3E%3Cpath fill='%23f6c84c' d='M122 8l7.6 17.200 18.700 1.900-14 12.600 4 18.400L122 48.6 105.700 58.100l4-18.400-14-12.600 18.700-1.900z'/%3E%3C/svg%3E")}
 .natale .tile.big>*{position:relative;z-index:1}
-:root.natale:not([data-theme="dark"]) .tile.cat{background:linear-gradient(135deg,#fdf3dc,#f8e3b4);border-color:#e9cf8f}
-:root.natale:not([data-theme="dark"]) .tile.cat span{color:#6b5a2e}
 .nat-aug-w{text-align:center;margin:22px 0 4px}
 .nat-aug{display:inline-flex;align-items:center;gap:8px;margin:0;padding:6px 12px;border-radius:999px;background:#fff;border:1px solid #ecd3d2;color:#a51226;font-weight:600;font-size:14px}
 .nat-aug svg{width:18px;height:18px;flex:0 0 auto}
@@ -2456,7 +2450,7 @@ async function renderHome(v){
     <button class="tile" data-go="ord"><b>I miei ordini</b><span>Ultimi 31 giorni, con PDF da condividere</span></button>
     ${ME.magazzino?`<button class="tile" data-go="mag"><b>Magazzino</b> <span class="nov">novità</span><span>Giacenze, carico da ordine, scarico</span></button>`:''}
     <div id="hdoc" style="display:contents"><button class="tile" data-go="foto"><b>Foto prodotti</b><span>Per famiglia, da scaricare o condividere</span></button></div>
-    ${catAbilitato()?`<button class="tile cat" data-go="cat"><b>Crea il catalogo per il tuo cliente</b> <span class="nov">novità</span><span>Inserisci il logo del cliente, i prodotti scelti ed i suoi prezzi al pubblico: crea il PDF o un file immagine da stampare o condividere</span></button>`:''}
+    ${catAbilitato()?`<button class="tile cat" data-go="cat"><b>Crea il catalogo per il tuo cliente</b><span>Inserisci il logo del cliente, i prodotti scelti ed i suoi prezzi al pubblico: crea il PDF o un file immagine da stampare o condividere</span></button>`:''}
     ${['ufficio','admin'].includes(ME.ruolo)?'<button class="tile uff" data-go="uff"><b>Ufficio</b><span>Ordini ricevuti, account, documenti</span></button>':''}
    </div>${document.documentElement.classList.contains('natale')?'<div class="nat-aug-w"><div class="nat-aug"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#e9b93a" d="M12 2.5l2.9 6.2 6.6.8-4.900 4.6 1.3 6.6L12 17.4 6.1 20.7l1.3-6.6L2.5 9.5l6.6-.8z"/></svg>Buone feste da Magrini e Ceci</div></div>':''}`;
   v.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
