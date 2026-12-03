@@ -198,6 +198,17 @@ textarea{width:100%;min-height:140px;padding:12px;border:1px solid var(--line);b
 .extra select{padding:10px 6px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
 .extra input{padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);min-width:0}
 .empty{padding:22px;text-align:center;color:var(--muted)}
+.pz-top{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 8px}.pz-top input,.pz-top select{flex:1 1 180px;min-width:0;padding:12px 13px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-size:16px}
+.pz-fam{font-family:var(--f-display);font-weight:700;font-size:19px;text-transform:uppercase;letter-spacing:.03em;margin:18px 0 6px}
+.pz-sez{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;padding:10px 12px 4px}
+.pz-box{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.pz-r{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:baseline;padding:9px 12px;border-top:1px solid var(--line)}
+.pz-box>.pz-r:first-child,.pz-sez+.pz-r{border-top:0}
+.pz-r .n{font-weight:600;overflow-wrap:anywhere}.pz-r .n small{display:block;font-weight:400;color:var(--muted);font-size:13px}
+.pz-r .c{grid-column:1;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.pz-r .p{grid-row:1/span 2;grid-column:2;text-align:right;font-weight:700;font-size:17px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pz-r .p small{display:block;font-weight:400;font-size:12px;color:var(--muted)}.pz-r .p.nd{font-weight:400;color:var(--muted);font-size:15px}
+.pz-r .p button{display:block;margin:3px 0 0 auto;border:0;background:none;color:var(--muted);font:inherit;font-size:12px;text-decoration:underline;cursor:pointer;padding:2px 0}
 .msg{margin-top:10px;font-size:15px}
 .msg.err{color:var(--accent-txt)} .msg.ok{color:var(--ok)}.inst{position:fixed;left:0;right:0;bottom:0;z-index:7;display:flex;align-items:center;gap:8px;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px)) 12px;background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -4px 14px rgba(0,0,0,.08)}
 .inst[hidden],.instg[hidden]{display:none}
@@ -699,7 +710,7 @@ function bar(){
   $('#go').disabled=view==='sum'&&!righe;
 }
 $('#go').onclick=()=>{if(view==='mag')magConferma();else if(view==='sum')confermaInvio();else go('sum')};
-const TITOLI={home:'Area commerciale',fam:'Foglio di carico',mod:'Foglio di carico',sum:'Foglio di carico',ord:'I miei ordini',doc:'Documenti',uff:'Ufficio',foto:'Foto prodotti',cat:'Catalogo cliente',mag:'Magazzino'};
+const TITOLI={home:'Area commerciale',fam:'Foglio di carico',mod:'Foglio di carico',sum:'Foglio di carico',ord:'I miei ordini',doc:'Documenti',uff:'Ufficio',foto:'Foto prodotti',cat:'Catalogo cliente',mag:'Magazzino',prz:'Prezzi e codici'};
 function testata(){const mt=$('#mtabs');if(mt){mt.hidden=view!=='mag';if(view==='mag')magTabs(mt)}const car=view==='fam'||view==='mod'||view==='sum';if(car&&st&&!st.mod&&st.data!==oggi()){st.data=oggi();save();$('#data').value=st.data}schermoAcceso(car);const h=view==='home';$('#home').hidden=h;$('#titolo').textContent=TITOLI[view]||'';$('#tabs').hidden=!car;$('#data').hidden=!car;const magMod=view==='mag'&&magInMod();document.body.classList.toggle('wide',view==='mod'||magMod);if(view!=='mod'&&!magMod)mEsci()}
 $('#home').onclick=()=>{docCart=null;go('home')};
 // navigazione: ogni passaggio entra nella cronologia del telefono, cosi' lo swipe indietro torna alla schermata precedente
@@ -1953,7 +1964,7 @@ function nvEditor(u,dopo){const box=$('#ue'+u.id);if(!box)return;let nuove=null;
 // copia di sicurezza (solo admin): legge tutte le tabelle e tutti i file con l'accesso di chi la lancia e crea uno zip sul suo dispositivo
 let JSZIP;
 function caricaJszip(){return JSZIP||(JSZIP=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';s.onload=()=>ok(window.JSZip);s.onerror=()=>{JSZIP=null;ko(new Error('non riesco a caricare lo strumento per lo zip: controlla la connessione'))};document.head.appendChild(s)}))}
-const CS_TABELLE=[['famiglie','id'],['prodotti','id'],['utenti','username'],['ordini','id'],['documenti','id'],['magazzino','utente_id,prodotto_id,variante'],['articoli','id'],['movimenti','id'],['cataloghi','id'],['impostazioni','chiave'],['accessi','id']];
+const CS_TABELLE=[['famiglie','id'],['prodotti','id'],['utenti','username'],['ordini','id'],['documenti','id'],['magazzino','utente_id,prodotto_id,variante'],['articoli','id'],['movimenti','id'],['cataloghi','id'],['prezzi','codice'],['impostazioni','chiave'],['accessi','id']];
 async function csTabella(nome,ord){let out=[];const cols=ord.split(',');for(let da=0;;da+=1000){let q=sb.from(nome).select('*');cols.forEach(c=>{q=q.order(c)});const {data,error}=await q.range(da,da+999);if(error)throw new Error(nome+': '+error.message);out=out.concat(data||[]);if(!data||data.length<1000)break}return out}
 async function copiaSicurezza(btn,m){
   if(ME.ruolo!=='admin')return;const dice=(t,e)=>{m.className='msg'+(e?' err':'');m.textContent=t};btn.disabled=true;
@@ -2484,6 +2495,7 @@ async function renderHome(v){
     <button class="tile big" data-go="fam"><b>Effettua un ordine</b><span>${righe?`Hai un carico in corso: ${righe} ${righe===1?'riga':'righe'}`:'Foglio di carico / presa ordini'}</span></button>
     <button class="tile" data-go="ord"><b>I miei ordini</b><span>Ultimi 31 giorni, con PDF da condividere</span></button>
     ${ME.magazzino?`<button class="tile" data-go="mag"><b>Magazzino</b> <span class="nov">novità</span><span>Giacenze, carico da ordine, scarico</span></button>`:''}
+    ${przVede()?'<button class="tile" data-go="prz"><b>Prezzi e codici</b> <span class="nov">novità</span><span>Listino esercente e codici articolo, per famiglia</span></button>':''}
     <div id="hdoc" style="display:contents"><button class="tile" data-go="foto"><b>Foto prodotti</b><span>Per famiglia, da scaricare o condividere</span></button></div>
     ${catAbilitato()?`<button class="tile cat" data-go="cat"><b>Crea il catalogo per il tuo cliente</b><span>Inserisci il logo del cliente, i prodotti scelti ed i suoi prezzi al pubblico: crea il PDF o un file immagine da stampare o condividere</span></button>`:''}
     ${['ufficio','admin'].includes(ME.ruolo)?'<button class="tile uff" data-go="uff"><b>Ufficio</b><span>Ordini ricevuti, account, documenti</span></button>':''}
@@ -2857,8 +2869,59 @@ async function bannerNonInviati(v){
       <button class="btn main" type="button">Vai a I miei ordini</button>`;
     d.querySelector('button').onclick=()=>{nonInvCache.t=0;view='ord';nav();document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v==='ord'));render();window.scrollTo(0,0)};
     v.prepend(d)}catch(e){}}
+/* ================= PREZZI E CODICI ================= */
+// Prezzi: tabella "prezzi" (codice articolo -> prezzo), visibile solo ad agenti, padroncini e ufficio. Li prepara Claude dagli export di Mexal
+// (listino esercente + particolarita' valide per tutti) e l'ufficio li carica da qui; un prezzo solo si corregge a mano dall'elenco.
+const przVede=()=>['agente','padroncino','ufficio','admin'].includes(ME.ruolo);
+let PRZ=null,PRZ_INFO=null,przQ='',przF='';
+async function przCarica(){const [righe,{data:i}]=await Promise.all([csTabella('prezzi','codice'),sb.from('impostazioni').select('valore').eq('chiave','prezzi').maybeSingle()]);
+  PRZ={};righe.forEach(r=>PRZ[r.codice]=r);PRZ_INFO=(i&&i.valore)||null}
+async function renderPrz(v){
+  if(!przVede()){v.innerHTML='<div class="empty">Questa sezione non è disponibile per il tuo account.</div>';return}
+  const uff=['ufficio','admin'].includes(ME.ruolo);
+  if(!PRZ){v.innerHTML='<div class="empty">Carico i prezzi…</div>';try{await przCarica()}catch(e){v.innerHTML='<div class="empty">Non riesco a caricare i prezzi: '+esc(e.message||e)+'</div>';return}}
+  const fams=S.map((n,i)=>[i,n]).concat(PD.length?[['dol',DOLN]]:[]);
+  const agg=PRZ_INFO&&PRZ_INFO.aggiornato?dataIt(PRZ_INFO.aggiornato):null;
+  v.innerHTML=`<p class="note" style="margin:0 0 6px">Prezzi di listino esercente, <b>IVA esclusa</b>, al cartone o alla confezione salvo dove è scritto "al kg". Restano valide le condizioni particolari dei singoli clienti.${agg?' Aggiornati al <b>'+agg+'</b>.':''}</p>
+   <div class="pz-top"><input id="pz-q" type="search" placeholder="Cerca per nome o codice" value="${esc(przQ)}" autocomplete="off"><select id="pz-f"><option value="">Tutte le famiglie</option>${fams.map(([i,n])=>`<option value="${i}"${String(i)===przF?' selected':''}>${esc(n)}</option>`).join('')}</select></div>
+   <div id="pz-l"></div>
+   ${uff?`<div class="card" style="margin-top:18px"><h3>Aggiorna i prezzi</h3><p class="note" style="margin:0 0 8px">Carica il file dei prezzi preparato in chat dagli export di Mexal (listino esercente e particolarità): sostituisce tutti i prezzi; quelli corretti a mano restano come li hai messi. Per cambiare un prezzo solo usa "correggi" accanto al prezzo.${PRZ_INFO?` Ora: ${Object.keys(PRZ).length} prezzi${PRZ_INFO.listino?', listino '+esc(PRZ_INFO.listino):''}.`:''}</p><input type="file" id="pz-file" accept=".json,application/json" style="max-width:100%"><div class="msg" id="pz-m"></div></div>`:''}`;
+  const disegna=()=>{const w=tok(przQ),cq=przQ.trim().toLowerCase();let h='',n=0;
+    fams.forEach(([fi,fn])=>{if(przF!==''&&String(fi)!==przF)return;const L=(fi==='dol'?PD:P.filter(p=>p[1]===fi));let b='',sez=null;
+      L.forEach(p=>{const t=tok(p[2]+' '+p[7]+' '+fn).join(' ');
+        p[6].forEach((va,vi)=>{const cod=va[2],r=cod?PRZ[cod]:null;
+          if(przQ.trim()&&!(w.length&&w.every(x=>t.includes(x)))&&!(cod&&cod.toLowerCase().includes(cq)))return;
+          if(p[7]!==sez){sez=p[7];if(sez)b+=`<div class="pz-sez">${esc(sez)}</div>`}
+          const et=p[6].length>1?vLab(va):'',pr=r?euro(r.prezzo):(va[7]&&va[7].prezzo?euro(va[7].prezzo):null),kg=r&&String(r.um).toUpperCase()==='KG';
+          b+=`<div class="pz-r"><div class="n">${esc(p[2])}${et?`<small>${esc(et)}</small>`:''}</div><div class="c">${cod?'cod. '+esc(cod):'senza codice'}</div><div class="p${pr?'':' nd'}">${pr||'n.d.'}${kg?'<small>al kg</small>':''}${uff&&r&&r.manuale?'<small>corretto a mano</small>':''}${uff&&cod?`<button data-pzc="${esc(cod)}" data-pzn="${esc(p[2]+(et?' · '+et:''))}">correggi</button>`:''}</div></div>`;n++})});
+      if(b)h+=`<div class="pz-fam">${esc(fn)}</div><div class="pz-box">${b}</div>`});
+    $('#pz-l').innerHTML=h||'<div class="empty">Nessun prodotto trovato.</div>';
+    $('#pz-l').querySelectorAll('[data-pzc]').forEach(bt=>bt.onclick=()=>przCorreggi(bt.dataset.pzc,bt.dataset.pzn,v))};
+  disegna();
+  $('#pz-q').oninput=e=>{przQ=e.target.value;disegna()};$('#pz-f').onchange=e=>{przF=e.target.value;disegna();window.scrollTo(0,0)};
+  if($('#pz-file'))$('#pz-file').onchange=e=>przImporta(e.target.files[0],v);
+}
+// correzione a mano di un prezzo (solo ufficio): resta segnata e un nuovo file non la cancella se quel codice nel file non c'e'
+async function przCorreggi(cod,nome,v){const r=PRZ[cod],x=prompt(`${nome} (cod. ${cod})\nPrezzo IVA esclusa, con la virgola. Lascia vuoto per togliere il prezzo.`,r?String(r.prezzo).replace('.',','):'');if(x===null)return;
+  const t=x.trim().replace(/[€\s]/g,'').replace(',','.');let res;
+  if(t===''){if(!r)return;res=await sb.from('prezzi').delete().eq('codice',cod)}
+  else{const n=+t;if(!(n>0)||n>100000)return alert('Prezzo non valido. Scrivi un numero, per esempio 19,50');res=await sb.from('prezzi').upsert({codice:cod,prezzo:n,um:r?r.um:'NR',manuale:true,aggiornato_il:new Date().toISOString()},{onConflict:'codice'})}
+  if(res.error)return alert('Non riesco a salvare: '+res.error.message);log('prezzo_corretto',cod+' = '+(t===''?'tolto':t));PRZ=null;renderPrz(v)}
+// file preparato in chat: {aggiornato:'AAAA-MM-GG', listino:'ESERC2026', prezzi:{codice:[prezzo,um,manuale?]}}
+async function przImporta(file,v){const m=$('#pz-m');if(!file)return;const dice=(t,e)=>{m.className='msg'+(e?' err':'');m.textContent=t};
+  try{const J=JSON.parse(await file.text());const E=Object.entries(J.prezzi||{});
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(J.aggiornato||'')||E.length<50||E.some(([c,x])=>!c||!Array.isArray(x)||!(+x[0]>0)))throw new Error('non è un file dei prezzi valido');
+    if(!confirm(`Carico ${E.length} prezzi aggiornati al ${dataIt(J.aggiornato)}${J.listino?' (listino '+J.listino+')':''}?\nSostituiscono quelli di adesso.`)){$('#pz-file').value='';return}
+    const lotto='L'+Date.now(),righe=E.filter(([c,x])=>!(PRZ&&PRZ[c]&&PRZ[c].manuale&&!x[2])).map(([c,x])=>({codice:String(c),prezzo:+x[0],um:String(x[1]||'NR'),manuale:!!x[2],lotto,aggiornato_il:new Date().toISOString()}));
+    for(let i=0;i<righe.length;i+=400){dice(`Carico i prezzi: ${Math.min(i+400,righe.length)} di ${righe.length}…`);const {error}=await sb.from('prezzi').upsert(righe.slice(i,i+400),{onConflict:'codice'});if(error)throw error}
+    // tolgo i prezzi vecchi che nel file nuovo non ci sono piu', tranne quelli corretti a mano
+    const del=await sb.from('prezzi').delete().neq('lotto',lotto).eq('manuale',false);if(del.error)throw del.error;
+    const del2=await sb.from('prezzi').delete().is('lotto',null).eq('manuale',false);if(del2.error)throw del2.error;
+    const imp=await sb.from('impostazioni').upsert({chiave:'prezzi',valore:{aggiornato:J.aggiornato,listino:J.listino||'',righe:righe.length},aggiornato_il:new Date().toISOString()},{onConflict:'chiave'});if(imp.error)throw imp.error;
+    log('prezzi_caricati',righe.length+' prezzi al '+J.aggiornato);PRZ=null;await renderPrz(v)}
+  catch(e){dice('Caricamento non riuscito: '+(e.message||e)+'. I prezzi di prima sono rimasti.',1);$('#pz-file').value=''}}
 async function render(){const v=$('#view');if(typeof setMini==='function')setMini(false);MM=view==='mag'?(MAG.tab==='giac'&&MAG.gsv==='mod'?MM_GIAC:MAG.tab==='sc'&&MAG.scv==='mod'?MM_SC:MAG.tab==='car'&&MAG.ord&&MAG.carv==='mod'?MM_CAR:MAG.tab==='inv'&&MAG.inv&&MAG.invv==='mod'?MM_INV:MM_MAG):MM_ORD;
-  if(view==='fam'){renderFam(v);bannerModifica(v);if(fam===null&&!st.mod)bannerNonInviati(v)}else if(view==='mod'){renderMod(v);bannerModifica(v)}else if(view==='sum'){renderSum(v);bannerModifica(v)}else if(view==='ord')await renderOrd(v);else if(view==='uff')await renderUff(v);else if(view==='doc')await renderDoc(v);else if(view==='home')await renderHome(v);else if(view==='foto')await renderFoto(v);else if(view==='mag')await renderMag(v);else if(view==='cat')await renderCat(v);testata();bar();if(view==='mod'||(view==='mag'&&magInMod()))mAltezza();instAgg()}
+  if(view==='fam'){renderFam(v);bannerModifica(v);if(fam===null&&!st.mod)bannerNonInviati(v)}else if(view==='mod'){renderMod(v);bannerModifica(v)}else if(view==='sum'){renderSum(v);bannerModifica(v)}else if(view==='ord')await renderOrd(v);else if(view==='uff')await renderUff(v);else if(view==='doc')await renderDoc(v);else if(view==='home')await renderHome(v);else if(view==='foto')await renderFoto(v);else if(view==='mag')await renderMag(v);else if(view==='cat')await renderCat(v);else if(view==='prz')await renderPrz(v);testata();bar();if(view==='mod'||(view==='mag'&&magInMod()))mAltezza();instAgg()}
 sb.auth.onAuthStateChange((ev)=>{if(ev==='SIGNED_OUT')show('s-login')});
 // ---- Installa come app ----
 // Chrome, Edge e Samsung Internet (Android e PC) installano con un tocco; su iPhone/iPad, Firefox Android e Safari Mac
