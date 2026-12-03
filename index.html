@@ -1950,6 +1950,39 @@ function nvEditor(u,dopo){const box=$('#ue'+u.id);if(!box)return;let nuove=null;
     const riga={tema,icona:$('#nvi'+u.id).value.trim()||null};if(nuove){riga.frasi=nuove;riga.frasi_pos=0}
     const {error}=await sb.from('utenti').update(riga).eq('id',u.id);
     if(error)alert(/tema|frasi|icona/.test(error.message)?'Prima esegui il file SQL 31 della nuvoletta.':error.message);else dopo()}}
+// copia di sicurezza (solo admin): legge tutte le tabelle e tutti i file con l'accesso di chi la lancia e crea uno zip sul suo dispositivo
+let JSZIP;
+function caricaJszip(){return JSZIP||(JSZIP=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';s.onload=()=>ok(window.JSZip);s.onerror=()=>{JSZIP=null;ko(new Error('non riesco a caricare lo strumento per lo zip: controlla la connessione'))};document.head.appendChild(s)}))}
+const CS_TABELLE=[['famiglie','id'],['prodotti','id'],['utenti','username'],['ordini','id'],['documenti','id'],['magazzino','utente_id,prodotto_id,variante'],['articoli','id'],['movimenti','id'],['cataloghi','id'],['impostazioni','chiave'],['accessi','id']];
+async function csTabella(nome,ord){let out=[];const cols=ord.split(',');for(let da=0;;da+=1000){let q=sb.from(nome).select('*');cols.forEach(c=>{q=q.order(c)});const {data,error}=await q.range(da,da+999);if(error)throw new Error(nome+': '+error.message);out=out.concat(data||[]);if(!data||data.length<1000)break}return out}
+async function copiaSicurezza(btn,m){
+  if(ME.ruolo!=='admin')return;const dice=(t,e)=>{m.className='msg'+(e?' err':'');m.textContent=t};btn.disabled=true;
+  try{dice('Preparo…');const JSZip=await caricaJszip(),zip=new JSZip(),conta={},saltati=[];
+    for(const [nome,ord] of CS_TABELLE){dice('Leggo i dati: '+nome+'…');const righe=await csTabella(nome,ord);conta[nome]=righe.length;zip.file('dati/'+nome+'.json',JSON.stringify(righe,null,1))}
+    const D=JSON.parse(await zip.file('dati/documenti.json').async('string')),PR=JSON.parse(await zip.file('dati/prodotti.json').async('string'));
+    const lista=[];D.forEach(d=>{lista.push(['documenti',d.percorso,d.titolo,true]);lista.push(['documenti',copDi(d.percorso),'copertina di '+d.titolo,false])});
+    PR.forEach(p=>{const f=percorsoFoto(p.foto);if(f)lista.push(['foto',f,'foto di '+p.nome,true])});
+    let fatti=0,peso=0;
+    for(let i=0;i<lista.length;i++){const [bucket,percorso,cosa,serve]=lista[i];dice(`Scarico i file: ${i+1} di ${lista.length}…`);
+      try{const {data,error}=await sb.storage.from(bucket).download(percorso);if(error||!data)throw error||new Error('vuoto');zip.file('file/'+bucket+'/'+percorso,data,{compression:'STORE'});fatti++;peso+=data.size}
+      catch(e){if(serve)saltati.push(cosa+' ('+bucket+'/'+percorso+')')}}
+    const g=oggi(),quando=new Date().toLocaleString('it-IT');
+    zip.file('LEGGIMI.txt',['COPIA DI SICUREZZA DEL PORTALE COMMERCIALE MAGRINI','Creata il '+quando+' da '+(ME.username||ME.nome||''),'',
+      'COSA C\'E\' DENTRO','- cartella "dati": una tabella per file, in formato JSON (si apre con il Blocco note).',
+      ...Object.entries(conta).map(([k,n])=>'    '+k+'.json: '+n+' righe'),
+      '- cartella "file/documenti": i documenti caricati nel portale e, in "copertine", le loro anteprime.','- cartella "file/foto": le foto dei prodotti caricate dall\'ufficio.',
+      '  File salvati: '+fatti+' ('+(peso/1048576).toFixed(1).replace('.',',')+' MB).',
+      saltati.length?'  ATTENZIONE, file NON scaricati: '+saltati.join('; ')+'. Rifai la copia.':'  Nessun file mancante.','',
+      'COSA NON C\'E\'','- Le password degli account: non si possono copiare. Gli account si ricreano dall\'elenco in utenti.json, con una password provvisoria.',
+      '- I segreti delle funzioni sul server (posta, Brevo) e la tabella "segreti": vanno reinseriti a mano in Supabase.',
+      '- Il codice del portale e la struttura del database: sono nei due zip BACKUP-PORTALE-COMMERCIALE.','',
+      'ATTENZIONE','Contiene nomi, ordini e giacenze degli agenti: va conservata in un posto sicuro e non inoltrata.','Non e\' un ripristino automatico: per rimettere i dati serve chi segue il portale, con questo zip in mano.'].join('\r\n'));
+    dice('Creo lo zip…');const blob=await zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:6}});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='COPIA-DATI-PORTALE-COMMERCIALE-'+g+'.zip';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
+    log('copia_sicurezza',fatti+' file, '+(blob.size/1048576).toFixed(1)+' MB'+(saltati.length?', '+saltati.length+' saltati':''));
+    dice(saltati.length?`Zip scaricato (${(blob.size/1048576).toFixed(1).replace('.',',')} MB), ma ${saltati.length===1?'1 file non è stato scaricato':saltati.length+' file non sono stati scaricati'}: ${saltati.slice(0,3).join('; ')}${saltati.length>3?'…':''}. Riprova.`:`Fatto: zip di ${(blob.size/1048576).toFixed(1).replace('.',',')} MB con ${Object.values(conta).reduce((x,y)=>x+y,0)} righe di dati e ${fatti} file. Lo trovi tra i download.`,saltati.length>0);
+  }catch(e){dice('Copia non riuscita: '+(e.message||e)+'. Non è stato scaricato niente, riprova.',1)}
+  btn.disabled=false}
 async function uffUtenti(v){
   const admin=ME.ruolo==='admin';
   v.innerHTML=`<div class="card"><h3>Nuovo account</h3>
@@ -1958,7 +1991,9 @@ async function uffUtenti(v){
    <div class="field"><label for="nu-n">Nome e cognome</label><input id="nu-n" placeholder="Mario Rossi"></div>
    <div class="field"><label for="nu-r">Ruolo</label><select id="nu-r"><option value="agente">Agente</option><option value="padroncino">Padroncino</option><option value="concessionario">Concessionario</option>${admin?'<option value="ufficio">Ufficio</option>':''}</select></div></div>
    <button class="btn main" id="nu-go">Crea account</button><div class="msg err" id="nu-m"></div></form></div>
-   <div id="pwbox"></div><div class="lbl">Account</div><div id="ulist"><div class="empty">Carico…</div></div>`;
+   <div id="pwbox"></div><div class="lbl">Account</div><div id="ulist"><div class="empty">Carico…</div></div>
+   ${admin?`<div class="card" style="margin-top:18px"><h3>Copia di sicurezza</h3><p class="note" style="margin:0 0 8px">Scarica sul PC uno zip con tutti i dati del portale (prodotti, ordini, magazzino, cataloghi, account) e tutti i file caricati (documenti, copertine, foto). Dentro ci sono nomi e ordini degli agenti: conservalo in un posto sicuro. Le password non ci sono, non si possono copiare.</p><button class="btn" id="cs-go">Scarica copia di sicurezza</button><div class="msg" id="cs-m"></div></div>`:''}`;
+  if($('#cs-go'))$('#cs-go').onclick=()=>copiaSicurezza($('#cs-go'),$('#cs-m'));
   $('#nu').onsubmit=async e=>{e.preventDefault();$('#nu-go').disabled=true;$('#nu-m').textContent='';
     try{const u=$('#nu-u').value.trim();const r=await fn({azione:'crea',username:u,nome_stampa:$('#nu-s').value,nome:$('#nu-n').value||u,ruolo:$('#nu-r').value});
       mostraPassword($('#pwbox'),'Account creato',u,r.password);$('#nu').reset();lista()}
