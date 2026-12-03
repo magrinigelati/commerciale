@@ -153,6 +153,7 @@ main{padding:14px 16px;max-width:720px;margin:0 auto}
 .pn b{display:block;font-weight:500}
 .pn small{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
 .nov{display:inline-block;font-size:11px;font-weight:600;color:var(--accent-txt);text-transform:uppercase;letter-spacing:.05em;margin-left:4px}
+.tile .nov.novr{display:inline-block;width:auto;align-self:flex-start;margin:5px 0 3px;padding:3px 11px;border-radius:999px;background:#c8102e;color:#fff;font-size:12px;font-weight:700;letter-spacing:.06em;opacity:1}
 .step{display:flex;align-items:center;gap:4px;flex:0 0 auto}
 .step .vl{font-size:11px;color:var(--muted);width:34px;text-align:right;text-transform:uppercase}
 .step button{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:22px;line-height:1;font-weight:600}
@@ -2494,8 +2495,8 @@ async function renderHome(v){
    <div class="home">
     <button class="tile big" data-go="fam"><b>Effettua un ordine</b><span>${righe?`Hai un carico in corso: ${righe} ${righe===1?'riga':'righe'}`:'Foglio di carico / presa ordini'}</span></button>
     <button class="tile" data-go="ord"><b>I miei ordini</b><span>Ultimi 31 giorni, con PDF da condividere</span></button>
-    ${ME.magazzino?`<button class="tile" data-go="mag"><b>Magazzino</b> <span class="nov">novità</span><span>Giacenze, carico da ordine, scarico</span></button>`:''}
-    ${przVede()?'<button class="tile" data-go="prz"><b>Prezzi e codici</b> <span class="nov">novità</span><span>Listino esercente e codici articolo, per famiglia</span></button>':''}
+    ${ME.magazzino?`<button class="tile" data-go="mag"><b>Magazzino</b><span>Giacenze, carico da ordine, scarico</span></button>`:''}
+    ${przVede()?'<button class="tile" data-go="prz"><b>Prezzi e codici</b> <span class="nov novr">Novità</span><span>Listino esercente e codici articolo, per famiglia</span></button>':''}
     <div id="hdoc" style="display:contents"><button class="tile" data-go="foto"><b>Foto prodotti</b><span>Per famiglia, da scaricare o condividere</span></button></div>
     ${catAbilitato()?`<button class="tile cat" data-go="cat"><b>Crea il catalogo per il tuo cliente</b><span>Inserisci il logo del cliente, i prodotti scelti ed i suoi prezzi al pubblico: crea il PDF o un file immagine da stampare o condividere</span></button>`:''}
     ${['ufficio','admin'].includes(ME.ruolo)?'<button class="tile uff" data-go="uff"><b>Ufficio</b><span>Ordini ricevuti, account, documenti</span></button>':''}
