@@ -696,6 +696,7 @@ function bar(){
     if(MAG.tab==='inv'){if(!MAG.inv){$('#bar').hidden=true;return}const n=Object.keys(MAG.inv).length;$('#tot').textContent=invTot()+' contati';$('#tot2').textContent=n+(n===1?' referenza':' referenze')+' · sostituisce la giacenza';$('#go').textContent='Conferma inventario';$('#go').disabled=!n;return}
     if(MAG.tab==='sc'){const n=Object.keys(MAG.sc).length;$('#tot').textContent=n?n+(n===1?' scorta modificata':' scorte modificate'):'scorta ideale';$('#tot2').textContent=n?'da salvare':'quanti cartoni vorresti avere sempre';$('#go').textContent='Salva scorte';$('#go').disabled=!n;return}
     if(MAG.tab==='car'&&MAG.ord){const n=(MAG.car||[]).filter(r=>!r.x&&r.q>0);$('#tot').textContent=somma(n);$('#tot2').textContent=n.length+(n.length===1?' referenza':' referenze')+' da caricare';$('#go').textContent='Conferma carico';$('#go').disabled=!n.length;return}
+    if(MAG.tab==='giac'&&MAG.cor){const n=Object.keys(MAG.cor).length;$('#tot').textContent=n?n+(n===1?' correzione':' correzioni'):'nessuna correzione';$('#tot2').textContent=n?'vendite e carichi restano come sono':'scrivi quanti ne hai davvero';$('#go').textContent='Salva correzioni';$('#go').disabled=!n;return}
     if(MAG.tab==='giac'&&!(R.n+R.ns)){$('#bar').hidden=true;return}
     $('#tot').textContent=[R.pos?'+'+R.posT:'',R.neg?'−'+R.negT:'',R.ns?R.ns+(R.ns===1?' rettifica':' rettifiche'):''].filter(Boolean).join(' · ')||'nessuna variazione';
     $('#tot2').textContent=R.n+R.ns?(R.n+R.ns)+(R.n+R.ns===1?' riga da confermare':' righe da confermare'):'usa + e − oppure il Modulo';
@@ -988,6 +989,7 @@ const MKEY=()=>'mc_mag_'+ME.id;
 // "Aggiorna giacenza" (utenti.vendite_dal, salvato nel database) toglie solo i verdi: i carichi a mano fatti fino a quel
 // momento entrano nel numero blu; i rossi restano. L'inventario completo azzera tutto.
 // Un carico a mano (+ nel modulo) NON azzera: resta in verde fino ad "Aggiorna giacenza".
+const COR_NOTA='Correzione giacenza';
 let CONTA={dal:null,S:{},ok:false};
 async function contaCarica(){
   const {data:u}=await sb.from('utenti').select('vendite_dal').eq('id',ME.id).maybeSingle();
@@ -996,6 +998,7 @@ async function contaCarica(){
   const {data,error}=await q;if(error)throw error;
   let S={};(data||[]).slice().reverse().forEach(m=>{
     if(m.tipo==='rettifica'&&(m.note||'')==='Inventario'){S={};return} // inventario completo: si riparte da zero per tutto
+    if(m.tipo==='rettifica'&&(m.note||'')===COR_NOTA)return; // "Modifica giacenza": cambia solo il numero in giacenza, vendite e carichi restano come sono
     const azzera=m.tipo==='rettifica'||(m.tipo==='carico'&&m.ordine_id!=null); // ricarico da ordine o rettifica: riparte quel prodotto
     (m.righe||[]).forEach(r=>{if(r.p==null)return;const k=gk(r.p,r.v);if(azzera){delete S[k];return}
       const d=+r.delta||0;if(!d||(d>0&&dal&&m.creato_il&&new Date(m.creato_il)<=new Date(dal)))return; // verdi gia' assorbiti da "Aggiorna giacenza"
@@ -1013,8 +1016,8 @@ async function contaAzzera(){
   if(!(await mChiedi({t:'Aggiornare la giacenza?',s:`I carichi fatti a mano (in verde) entrano nella giacenza in blu. Le vendite in rosso${tot?' ('+tot+')':''} restano segnate finché non ricarichi quei prodotti da un ordine.`,ok:'Sì, aggiorna'})))return;
   const {data,error}=await sb.rpc('azzera_vendite');if(error){alert('Aggiornamento non riuscito: '+(error.message||error));return}
   const dal=data||new Date().toISOString();Object.keys(CONTA.S).forEach(k=>{const x=CONTA.S[k];x.pos=0;if(!x.neg)delete CONTA.S[k]});CONTA.dal=dal;render()} // partenza salvata nel database: vale su ogni telefono o PC
-function magSave(){store.set(MKEY(),{d:MAG.d,set:MAG.set,ord:MAG.ord,car:MAG.car,sc:MAG.sc,inv:MAG.inv,pzv:1})}
-function magLoad(){const m=store.get(MKEY(),null);if(m){MAG.d=m.d||{};MAG.set=m.set||{};MAG.ord=m.ord||null;MAG.car=m.car||null;MAG.sc=m.sc||{};MAG.inv=m.inv||null;
+function magSave(){store.set(MKEY(),{d:MAG.d,set:MAG.set,ord:MAG.ord,car:MAG.car,sc:MAG.sc,inv:MAG.inv,cor:MAG.cor||null,pzv:1})}
+function magLoad(){const m=store.get(MKEY(),null);if(m){MAG.d=m.d||{};MAG.set=m.set||{};MAG.ord=m.ord||null;MAG.car=m.car||null;MAG.sc=m.sc||{};MAG.inv=m.inv||null;MAG.cor=m.cor||null;
   if(!m.pzv){const cv=o=>{if(o)Object.keys(o).forEach(k=>{const n=NX(+k.split(':')[0]);if(n)o[k]*=n})};cv(MAG.d);cv(MAG.set);cv(MAG.inv);(MAG.car||[]).forEach(r=>{if(!r.x&&NX(r.p))r.q*=NX(r.p)});magSave()}}} // variazioni salvate prima dei pezzi: da cartoni a pezzi
 const gk=(id,vi)=>id+':'+(vi||0);
 const giac=(id,vi)=>MAG.G[gk(id,vi)]||0;
@@ -1134,7 +1137,7 @@ function magRiga([p,vi]){const k=gk(p[0],vi),g=giac(p[0],vi),d=MAG.d[k]||0,st_=M
   if(MAG.gv==='inv')return `<div class="mr" data-k="${k}"><div class="mn"><b>${esc(nomeV(p,vi))}</b><small>${esc(S[p[1]])}${p[6][vi]&&p[6][vi][2]?' · '+esc(p[6][vi][2]):''}</small></div>
    <div class="mg"><b>${fqH(id,g)}</b>${st_!=null&&st_!==g?`<small class="gset">conta reale ${fq(id,st_)}</small>`:'<small style="color:var(--muted);font-weight:400">conta reale</small>'}</div>
    <div class="step"><button data-mi="-1" data-k="${k}" aria-label="Meno">−</button><input inputmode="numeric" pattern="[0-9]*" value="${inV(id,k,st_!=null?st_:g)}" data-mii="${k}" aria-label="Conta reale"><button class="plus" data-mi="1" data-k="${k}" aria-label="Più">+</button></div>${xuBtn(id,k)}</div>`;
-  return `<div class="mr" data-k="${k}"><button class="mn" data-rett="${k}"><b>${esc(nomeV(p,vi))}</b><small>${esc(S[p[1]])}${p[6][vi]&&p[6][vi][2]?' · '+esc(p[6][vi][2]):''}</small></button>
+  return `<div class="mr" data-k="${k}"><div class="mn"><b>${esc(nomeV(p,vi))}</b><small>${esc(S[p[1]])}${p[6][vi]&&p[6][vi][2]?' · '+esc(p[6][vi][2]):''}</small></div>
    <div class="mg">${st_!=null?`<b class="gset">→ ${fq(id,st_)}</b><small>rettifica (era ${fq(id,g)})</small>`:`<b>${fqH(id,g)}</b>${d?`<small class="${d>0?'dpos':'dneg'}">${fq(id,d,1)} → ${fq(id,dopo)}</small>`:''}`}</div>
    <div class="step"><button data-md="-1" data-k="${k}" aria-label="Scarica 1">−</button><input inputmode="numeric" pattern="-?[0-9]*" value="${inV(id,k,d)||''}" placeholder="0" data-mdi="${k}" aria-label="Variazione"><button class="plus" data-md="1" data-k="${k}" aria-label="Carica 1">+</button></div>${xuBtn(id,k)}</div>`}
 function magSetInv(k,v){const [id,vi]=k.split(':').map(Number);v=Math.max(0,Math.min(9999,parseInt(v)||0));if(v===giac(id,vi))delete MAG.set[k];else{MAG.set[k]=v;delete MAG.d[k]}magSave();bar()}
@@ -1143,9 +1146,6 @@ function magBind(root){
   root.querySelectorAll('[data-mii]').forEach(i=>{i.onfocus=()=>i.select();i.onchange=()=>{const k=i.dataset.mii,[id,vi]=k.split(':').map(Number);const cur=MAG.set[k]!=null?MAG.set[k]:giac(id,vi);magSetInv(k,daV(id,k,i.value,cur));magAggRiga(k)}});
   root.querySelectorAll('[data-md]').forEach(b=>b.onclick=()=>{const k=b.dataset.k,[id,vi]=k.split(':').map(Number);magDelta(id,vi,(MAG.d[k]||0)+(+b.dataset.md)*fU(id,k));magAggRiga(k)});
   root.querySelectorAll('[data-mdi]').forEach(i=>{i.onfocus=()=>i.select();i.onchange=()=>{const k=i.dataset.mdi,[id,vi]=k.split(':').map(Number);magDelta(id,vi,daV(id,k,i.value,MAG.d[k]||0));magAggRiga(k)}});
-  root.querySelectorAll('[data-rett]').forEach(b=>b.onclick=async()=>{const k=b.dataset.rett,[id,vi]=k.split(':').map(Number),p=byId[id];const g=giac(id,vi);
-    const nx=NX(id);const n=await mChiedi({t:'Giacenza reale di "'+nomeV(p,vi)+'"',s:'Oggi risulta '+fq(id,g)+'. Scrivi quanti '+(nx?(PZL(id)==='conf'?'CONFEZIONI':'PEZZI')+' (cartone da '+nx+' '+PZL(id)+')':'cartoni')+' hai davvero (rettifica da inventario). Lascia vuoto per annullare la rettifica.',input:MAG.set[k]!=null?String(MAG.set[k]):String(g),ok:'Imposta'});
-    if(n===null)return;const v=n.trim();if(v===''){delete MAG.set[k]}else{MAG.set[k]=Math.max(0,Math.min(9999,parseInt(v)||0));delete MAG.d[k]}magSave();bar();magAggRiga(k)});
 }
 function magAggRiga(k){document.querySelectorAll(`.mr[data-k="${k}"]`).forEach(r=>{const [id,vi]=k.split(':').map(Number);const t=document.createElement('div');t.innerHTML=magRiga([byId[id],vi]);const n=t.firstElementChild;r.replaceWith(n);magBind(n)})}
 // modalita' magazzino del Modulo: giacenza in blu, da scaricare in rosso di fianco
@@ -1324,13 +1324,14 @@ function giacStampaBind(v){
 function renderGiac(v){
   const list=magRighe(MAG.q);const tot=somma(Object.entries(MAG.G).filter(([k])=>k!=='_ok').map(([k,q])=>({p:+k.split(':')[0],q:+q||0})).concat(artLista('giac').map(k=>({p:0,q:giacA(k)})))),nref=Object.keys(MAG.G).filter(k=>k!=='_ok'&&MAG.G[k]>0).length+artLista('giac').length;
   const inv=false;MAG.gv='mov';
-  const gtesta=`<div class="seg sub" style="margin-bottom:8px"><button data-gsv="el" aria-pressed="${MAG.gsv!=='mod'}">Elenco</button><button data-gsv="mod" aria-pressed="${MAG.gsv==='mod'}">Modulo</button><button id="gstb" style="margin-left:auto" aria-pressed="false">Stampa</button></div><div id="gst" hidden style="max-width:720px;margin:-2px auto 12px"></div>`;
+  const gtesta=`<div class="seg sub" style="margin-bottom:8px"><button data-gsv="el" aria-pressed="${MAG.gsv!=='mod'}">Elenco</button><button data-gsv="mod" aria-pressed="${MAG.gsv==='mod'}">Modulo</button><button id="gcor" style="margin-left:auto" aria-pressed="false">Modifica giacenza</button><button id="gstb" aria-pressed="false">Stampa</button></div><div id="gst" hidden style="max-width:720px;margin:-2px auto 12px"></div>`;
+  if(MAG.cor){renderCor(v);return}
   const gstBind=()=>{$('#gst').innerHTML=giacStampaCard();giacStampaBind($('#gst'));$('#gstb').onclick=()=>{const g=$('#gst');g.hidden=!g.hidden;$('#gstb').setAttribute('aria-pressed',!g.hidden);if(!g.hidden)window.scrollTo(0,0)}};
-  if(MAG.gsv==='mod'){v.innerHTML=gtesta+'<div id="gmod"></div>';v.querySelectorAll('[data-gsv]').forEach(b=>b.onclick=()=>{MAG.gsv=b.dataset.gsv;render()});renderMod($('#gmod'));gstBind();return}
-  v.innerHTML=gtesta+`<p class="note" style="margin:0 0 10px">In magazzino: <b>${tot}</b> su ${nref} referenze. Per caricare o scaricare usa la scheda <b>Carico/Scarico</b>; per rifare la conta da zero <b>Inventario</b>.</p>
+  if(MAG.gsv==='mod'){v.innerHTML=gtesta+'<div id="gmod"></div>';v.querySelectorAll('[data-gsv]').forEach(b=>b.onclick=()=>{MAG.gsv=b.dataset.gsv;render()});renderMod($('#gmod'));gstBind();corApri();return}
+  v.innerHTML=gtesta+`<p class="note" style="margin:0 0 10px">In magazzino: <b>${tot}</b> su ${nref} referenze. Per caricare o scaricare usa la scheda <b>Carico/Scarico</b>; se un numero non torna usa <b>Modifica giacenza</b>; per rifare la conta da zero <b>Inventario</b>.</p>
    <input class="search" id="mcerca" type="search" placeholder="Cerca nella giacenza…" value="${esc(MAG.q)}" autocomplete="off"><div id="mres"></div>`;
   v.querySelectorAll('[data-gsv]').forEach(b=>b.onclick=()=>{MAG.gsv=b.dataset.gsv;render()});
-  gstBind();
+  gstBind();corApri();
   const draw=()=>{const qq=MAG.q.trim().toLowerCase();const list=magRighe('').filter(([p,vi])=>giac(p[0],vi)>0&&(qq.length<2||tok(nomeV(p,vi)+' '+((p[6][vi]&&p[6][vi][2])||'')).some(w=>w.startsWith(qq)||norm(nomeV(p,vi)).includes(norm(qq)))));const r=$('#mres');
     const arts=artLista('giac').filter(k=>qq.length<2||norm(artNome(k)).includes(norm(qq)));
     if(!list.length&&!arts.length){r.innerHTML=`<div class="empty">${qq.length>1?'Nessuna referenza in giacenza con questo nome.':'Magazzino vuoto. Carica un ordine da "Carico da ordine" oppure usa "Carico / Scarico".'}</div>`;return}
@@ -1338,6 +1339,34 @@ function renderGiac(v){
     r.innerHTML=groups.map(([fi,xs])=>`<div class="lbl">${esc(S[fi])}</div><div class="list">${xs.map(giacRiga).join('')}</div>`).join('')+(arts.length?`<div class="lbl">Articoli aggiunti</div><div class="list">${arts.map(artGiacRiga).join('')}</div>`:'')};
   $('#mcerca').oninput=e=>{MAG.q=e.target.value;draw()};draw();
 }
+// "Modifica giacenza": si scrive quanti cartoni ci sono davvero. Cambia solo il numero in giacenza: le vendite (rosso) e i carichi (verde)
+// di Carico/Scarico restano come sono. MAG.cor = {chiave: quantita' reale}; per azzerare tutto e ripartire c'e' l'Inventario.
+function corApri(){const b=$('#gcor');if(!b)return;b.onclick=async()=>{
+  if(magRiep().n||magRiep().ns){await mChiedi({t:'Prima conferma le variazioni',s:'Hai ancora carichi o scarichi da confermare: vai in Carico/Scarico e premi Conferma, poi torna qui a modificare la giacenza.',ok:'Ok'});return}
+  MAG.cor={};MAG.corQ='';MAG.gsv='el';magSave();render()}}
+const corVal=k=>MAG.cor[k]!=null?MAG.cor[k]:(k[0]==='A'?giacA(k):giac(...k.split(':').map(Number)));
+function corSet(k,v){const g=k[0]==='A'?giacA(k):giac(...k.split(':').map(Number));v=Math.max(0,Math.min(99999,parseInt(v)||0));if(v===g)delete MAG.cor[k];else MAG.cor[k]=v;magSave();bar()}
+function corRiga(k){const a=k[0]==='A',[id,vi]=a?[0,0]:k.split(':').map(Number),p=a?null:byId[id],g=a?giacA(k):giac(id,vi),c=MAG.cor[k],val=c!=null?c:g;
+  return `<div class="mr" data-ck="${k}"><div class="mn"><b>${esc(a?artNome(k):nomeV(p,vi))}</b><small>${a?'articolo aggiunto · in cartoni':esc(S[p[1]])+(p[6][vi]&&p[6][vi][2]?' · '+esc(p[6][vi][2]):'')}</small></div>
+   <div class="mg">${c!=null?`<b class="gset">→ ${a?c+' ct':fq(id,c)}</b><small>era ${a?g+' ct':fq(id,g)}</small>`:`<b>${a?g+'<i>ct</i>':fqH(id,g)}</b><small style="color:var(--muted);font-weight:400">${g?'in giacenza':'non in giacenza'}</small>`}</div>
+   <div class="step"><button data-cs="-1" data-k="${k}" aria-label="Meno">−</button><input inputmode="numeric" pattern="[0-9]*" value="${a?val:inV(id,k,val)}" data-ci="${k}" aria-label="Quanti ne hai davvero"><button class="plus" data-cs="1" data-k="${k}" aria-label="Più">+</button></div>${a?'':xuBtn(id,k)}</div>`}
+let corOcc=false; // togliere la riga dalla pagina fa scattare il "change" della casella: senza questo fermo la riga verrebbe sostituita due volte
+function corAgg(k){if(corOcc)return;corOcc=true;try{document.querySelectorAll(`.mr[data-ck="${k}"]`).forEach(r=>{const t=document.createElement('div');t.innerHTML=corRiga(k);const n=t.firstElementChild;r.replaceWith(n);corBind(n)})}finally{corOcc=false}}
+function corBind(root){
+  root.querySelectorAll('[data-cs]').forEach(b=>b.onclick=()=>{const k=b.dataset.k,id=k[0]==='A'?0:+k.split(':')[0];corSet(k,corVal(k)+(+b.dataset.cs)*(id?fU(id,k):1));corAgg(k)});
+  root.querySelectorAll('[data-ci]').forEach(i=>{i.onfocus=()=>i.select();i.onchange=()=>{const k=i.dataset.ci,id=k[0]==='A'?0:+k.split(':')[0];corSet(k,id?daV(id,k,i.value,corVal(k)):i.value);corAgg(k)}})}
+function renderCor(v){
+  v.innerHTML=`<div class="card" style="margin-bottom:10px"><b>Modifica giacenza</b><p class="note" style="margin:4px 0 8px">Scrivi <b>quanti ne hai davvero</b> sul mezzo. Per aggiungere un prodotto che non c'è, cercalo qui sotto; per toglierlo, mettilo a zero. Le vendite (rosso) e i carichi (verde) di Carico/Scarico <b>restano come sono</b>. Alla fine premi <b>Salva correzioni</b> in basso.</p><button class="btn sm" id="corann">Annulla, non modificare</button></div>
+   <input class="search" id="corq" type="search" placeholder="Cerca un prodotto, anche se non è in giacenza…" value="${esc(MAG.corQ||'')}" autocomplete="off"><div id="corl"></div>`;
+  $('#corann').onclick=async()=>{const n=Object.keys(MAG.cor).length;if(n&&!(await mChiedi({t:'Annullare le correzioni?',s:'Hai '+n+(n===1?' correzione non salvata':' correzioni non salvate')+': se annulli la giacenza resta com\'era.',ok:'Sì, annulla'})))return;MAG.cor=null;MAG.corQ='';magSave();render()};
+  const draw=()=>{const q=(MAG.corQ||'').trim(),r=$('#corl');let list,arts=artLista('giac');
+    if(q.length>1){list=search(q).slice(0,40).flatMap(p=>p[6].map((x,vi)=>[p,vi]));arts=arts.filter(k=>norm(artNome(k)).includes(norm(q)))}
+    else{const keys=new Set(Object.keys(MAG.G).filter(k=>k!=='_ok'&&MAG.G[k]>0).concat(Object.keys(MAG.cor).filter(k=>k[0]!=='A')));
+      list=[...keys].map(k=>{const [id,vi]=k.split(':').map(Number);return byId[id]?[byId[id],vi]:null}).filter(Boolean).sort((a,b)=>P.indexOf(a[0])-P.indexOf(b[0])||a[1]-b[1])}
+    if(!list.length&&!arts.length){r.innerHTML=`<div class="empty">${q.length>1?'Nessun prodotto con questo nome.':'Magazzino vuoto: cerca un prodotto qui sopra per aggiungerlo.'}</div>`;return}
+    const groups=[];list.forEach(x=>{let g=groups.find(y=>y[0]===x[0][1]);if(!g){g=[x[0][1],[]];groups.push(g)}g[1].push(x)});
+    r.innerHTML=groups.map(([fi,xs])=>`<div class="lbl">${esc(S[fi])}</div><div class="list">${xs.map(([p,vi])=>corRiga(gk(p[0],vi))).join('')}</div>`).join('')+(arts.length?`<div class="lbl">Articoli aggiunti</div><div class="list">${arts.map(corRiga).join('')}</div>`:'');corBind(r)};
+  $('#corq').oninput=e=>{MAG.corQ=e.target.value;draw()};draw();bar()}
 // Modulo della giacenza: solo lettura, giacenza in blu
 const MM_GIAC={solo:true,get:(id,vi)=>giac(id,vi),set:()=>{},testo:e=>{const g=giac(e.id,e.vi);return g?`<span class="gb">${fqC(e.id,g)}</span>`:''},
   cls:e=>'mc'+(giac(e.id,e.vi)?' on':'')+(mSel===e.k?' sel':''),um:false,nomi:false,
@@ -1463,7 +1492,7 @@ async function renderMov(v){
   if(error){v.innerHTML='<div class="empty">Non riesco a leggere i movimenti.</div>';return}
   const TL={carico:'Carico',scarico:'Scarico',rettifica:'Inventario / rettifica',manuale:'Carico e scarico'};
   const nome=r=>{const p=byId[r.p];return p?nomeV(p,r.v):'Prodotto '+r.p};
-  v.innerHTML=(data||[]).length?`<div class="list">${data.map(m=>{const n=(m.righe||[]).length+(m.articoli||[]).length,manc=(m.mancanti||[]).length+(m.articoli||[]).filter(r=>r.mancanti).length;return `<div class="oi" style="flex-direction:column;align-items:stretch"><button class="n" data-mx="${m.id}" style="text-align:left"><b>${TL[m.tipo]||m.tipo}${m.ordine_id?' da ordine':''} · ${new Date(m.creato_il).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'})}</b><small>${n} ${n===1?'riga':'righe'}${manc?` · <b style="color:var(--accent-txt)">${manc} senza giacenza</b>`:''}${m.note?' · '+esc(m.note):''}</small></button><div class="mdet" hidden>${(m.righe||[]).map(r=>`<div class="sr"><span class="q" style="color:${r.delta>=0?'#0d38b3':'var(--accent)'}">${NX(r.p)?esc(fq(r.p,r.delta,1)):(r.delta>0?'+':'')+r.delta+'<i>ct</i>'}</span><div class="n">${esc(nome(r))}<small>da ${fq(r.p,r.prima)} a ${fq(r.p,r.dopo)}</small></div></div>`).join('')}${(m.mancanti||[]).map(r=>`<div class="sr"><span class="q" style="color:var(--accent-txt)">${NX(r.p)?esc(fq(r.p,-r.mancanti)):'−'+r.mancanti+'<i>ct</i>'}</span><div class="n">${esc(nome(r))}<small>scaricati senza giacenza (non contati)</small></div></div>`).join('')}${(m.articoli||[]).map(r=>`<div class="sr"><span class="q" style="color:${r.delta>=0?'#0d38b3':'var(--accent)'}">${(r.delta>0?'+':'')+r.delta}<i>ct</i></span><div class="n">${esc(r.n)}<small>articolo aggiunto · da ${r.prima} a ${r.dopo} ct${r.mancanti?' · '+r.mancanti+' scaricati senza giacenza':''}</small></div></div>`).join('')}</div></div>`}).join('')}</div>`:'<div class="empty">Nessun movimento ancora.</div>';
+  v.innerHTML=(data||[]).length?`<div class="list">${data.map(m=>{const n=(m.righe||[]).length+(m.articoli||[]).length,manc=(m.mancanti||[]).length+(m.articoli||[]).filter(r=>r.mancanti).length;return `<div class="oi" style="flex-direction:column;align-items:stretch"><button class="n" data-mx="${m.id}" style="text-align:left"><b>${m.tipo==='rettifica'&&m.note===COR_NOTA?'Correzione giacenza':m.tipo==='rettifica'&&m.note==='Inventario'?'Inventario':TL[m.tipo]||m.tipo}${m.ordine_id?' da ordine':''} · ${new Date(m.creato_il).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'})}</b><small>${n} ${n===1?'riga':'righe'}${manc?` · <b style="color:var(--accent-txt)">${manc} senza giacenza</b>`:''}${m.note&&m.note!==COR_NOTA&&m.note!=='Inventario'?' · '+esc(m.note):''}</small></button><div class="mdet" hidden>${(m.righe||[]).map(r=>`<div class="sr"><span class="q" style="color:${r.delta>=0?'#0d38b3':'var(--accent)'}">${NX(r.p)?esc(fq(r.p,r.delta,1)):(r.delta>0?'+':'')+r.delta+'<i>ct</i>'}</span><div class="n">${esc(nome(r))}<small>da ${fq(r.p,r.prima)} a ${fq(r.p,r.dopo)}</small></div></div>`).join('')}${(m.mancanti||[]).map(r=>`<div class="sr"><span class="q" style="color:var(--accent-txt)">${NX(r.p)?esc(fq(r.p,-r.mancanti)):'−'+r.mancanti+'<i>ct</i>'}</span><div class="n">${esc(nome(r))}<small>scaricati senza giacenza (non contati)</small></div></div>`).join('')}${(m.articoli||[]).map(r=>`<div class="sr"><span class="q" style="color:${r.delta>=0?'#0d38b3':'var(--accent)'}">${(r.delta>0?'+':'')+r.delta}<i>ct</i></span><div class="n">${esc(r.n)}<small>articolo aggiunto · da ${r.prima} a ${r.dopo} ct${r.mancanti?' · '+r.mancanti+' scaricati senza giacenza':''}</small></div></div>`).join('')}</div></div>`}).join('')}</div>`:'<div class="empty">Nessun movimento ancora.</div>';
   v.querySelectorAll('[data-mx]').forEach(b=>b.onclick=()=>{const d=b.nextElementSibling;d.hidden=!d.hidden});
 }
 // conferma: carico da ordine, oppure variazioni e rettifiche in sospeso
@@ -1477,6 +1506,12 @@ async function magConferma(){
       if(!(await mChiedi({t:'Confermare l\'inventario?',s:n+' referenze, '+tot+' contati.'+(azz?' '+azz+' referenze non contate andranno a zero.':'')+' La giacenza attuale viene sostituita.',ok:'Sì, conferma'})))return;
       const {error}=await sb.rpc('applica_movimento',{p_righe:righe,p_ordine:null,p_note:'Inventario',p_articoli:arts});if(error)throw error;MAG.inv=null;MAG.invQ='';magSave();await magCarica();MAG.tab='giac';render();
       $('#view').prepend(Object.assign(document.createElement('div'),{className:'card',innerHTML:`<h3 style="color:var(--ok)">Inventario registrato</h3><p class="note" style="margin:4px 0 0">Giacenza sostituita: ${n} referenze, ${tot}.</p></div>`}));return}
+    if(MAG.tab==='giac'&&MAG.cor){const E=Object.entries(MAG.cor);if(!E.length)return;
+      const righe=E.filter(([k])=>byId[k.split(':')[0]]).map(([k,v])=>{const [p,vi]=k.split(':').map(Number);return {p,v:vi,set:v}}),arts=E.filter(([k])=>k[0]==='A').map(([k,v])=>({a:+k.slice(1),set:v}));
+      const n=righe.length+arts.length;if(!n){MAG.cor=null;magSave();render();return}
+      const {error}=await sb.rpc('applica_movimento',{p_righe:righe,p_ordine:null,p_note:COR_NOTA,p_articoli:arts});if(error)throw error;
+      MAG.cor=null;MAG.corQ='';magSave();await magCarica();await render();
+      $('#view').prepend(Object.assign(document.createElement('div'),{className:'card',innerHTML:`<h3 style="color:var(--ok)">Giacenza corretta</h3><p class="note" style="margin:4px 0 0">${n} ${n===1?'referenza corretta':'referenze corrette'}. Le vendite e i carichi segnati in Carico/Scarico sono rimasti come erano.</p>`}));return}
     if(MAG.tab==='sc'){const righe=Object.entries(MAG.sc).map(([k,v])=>{const [p,vi]=k.split(':').map(Number);return {p,v:vi,scorta:v}});if(!righe.length)return;
       const {error}=await sb.rpc('imposta_scorte',{p_righe:righe});if(error)throw error;MAG.sc={};magSave();await magCarica();render();return}
     if(MAG.tab==='car'&&MAG.ord){
