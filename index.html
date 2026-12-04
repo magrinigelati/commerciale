@@ -467,6 +467,8 @@ body.medit .mwrap .mtool .note{display:none}
 .natale .top::before{content:"";position:absolute;right:78px;top:3px;width:54px;height:31px;pointer-events:none;background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 90'%3E%3Cg stroke='%23f6c84c' stroke-linecap='round' fill='none' opacity='.75'%3E%3Cpath d='M96 44C70 52 40 62 6 82' stroke-width='5'/%3E%3Cpath d='M100 36C74 38 46 44 16 54' stroke-width='3.5'/%3E%3Cpath d='M104 52C84 62 62 74 40 88' stroke-width='3'/%3E%3C/g%3E%3Cpath fill='%23f6c84c' d='M122 8l7.6 17.200 18.700 1.900-14 12.600 4 18.400L122 48.6 105.700 58.100l4-18.400-14-12.600 18.700-1.900z'/%3E%3C/svg%3E")}
 .natale .tile.big>*{position:relative;z-index:1}
 .nat-aug-w{text-align:center;margin:22px 0 4px}
+.firma{text-align:center;margin:26px 0 6px;font-size:12px;color:var(--muted);opacity:.6;letter-spacing:.02em}
+.firma a{color:inherit;text-decoration:none}.firma a:hover,.firma a:focus-visible{text-decoration:underline;opacity:1}
 .nat-aug{display:inline-flex;align-items:center;gap:8px;margin:0;padding:6px 12px;border-radius:999px;background:#fff;border:1px solid #ecd3d2;color:#a51226;font-weight:600;font-size:14px}
 .nat-aug svg{width:18px;height:18px;flex:0 0 auto}
 :root.natale[data-theme="dark"]{--bg:#0c1428;--surface:#152040;--ink:#e8edfa;--muted:#9aa8cc;--line:#24325a;--ice:#1c2a52;--accent:#f2b705;--accent-ink:#14213d;--head:#16295e;--tab-on:#f6c84c}
@@ -517,6 +519,7 @@ body.medit .mwrap .mtool .note{display:none}
     <div class="msg err" id="l-msg"></div>
   </form>
   <div class="help">Password dimenticata? Chiamaci in ufficio al <a href="tel:+390858941066"><b>085 8941066</b></a> oppure scrivici a <a href="mailto:info@magrinigelati.it"><b>info@magrinigelati.it</b></a>: reimpostiamo il tuo accesso e ti assegniamo una password provvisoria, da cambiare al primo ingresso.</div>
+  <p class="firma">Realizzato e curato da <a href="https://prosperialfonso.com" target="_blank" rel="noopener">Alfonso Prosperi</a></p>
 </section>
 
 <!-- CAMBIO PASSWORD -->
@@ -907,6 +910,7 @@ function renderMod(v){document.body.classList.add('wide');
 }
 // domanda in un riquadro in basso (le finestre del telefono coprirebbero la cella selezionata)
 // subito dopo l'invio: consiglio di chiamare l'ufficio (in piena stagione) per far stampare l'ordine
+const FIRMA='<p class="firma">Realizzato e curato da <a href="https://prosperialfonso.com" target="_blank" rel="noopener">Alfonso Prosperi</a></p>';
 const TEL_UFFICIO='+390858941066',TEL_VEDI='085 8941066';
 function avvisoChiama(ok,mod,o,onMail,onWA){document.querySelectorAll('.callmask').forEach(x=>x.remove());
   const d=document.createElement('div');d.className='callmask';document.body.appendChild(d);const via=()=>d.remove();
@@ -2543,7 +2547,7 @@ async function renderHome(v){
     <div id="hdoc" style="display:contents"><button class="tile" data-go="foto"><b>Foto prodotti</b><span>Per famiglia, da scaricare o condividere</span></button></div>
     ${catAbilitato()?`<button class="tile cat" data-go="cat"><b>Crea il catalogo per il tuo cliente</b><span>Inserisci il logo del cliente, i prodotti scelti ed i suoi prezzi al pubblico: crea il PDF o un file immagine da stampare o condividere</span></button>`:''}
     ${['ufficio','admin'].includes(ME.ruolo)?'<button class="tile uff" data-go="uff"><b>Ufficio</b><span>Ordini ricevuti, account, documenti</span></button>':''}
-   </div>${document.documentElement.classList.contains('natale')?'<div class="nat-aug-w"><div class="nat-aug"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#e9b93a" d="M12 2.5l2.9 6.2 6.6.8-4.900 4.6 1.3 6.6L12 17.4 6.1 20.7l1.3-6.6L2.5 9.5l6.6-.8z"/></svg>Buone feste da Magrini e Ceci</div></div>':''}`;
+   </div>${document.documentElement.classList.contains('natale')?'<div class="nat-aug-w"><div class="nat-aug"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#e9b93a" d="M12 2.5l2.9 6.2 6.6.8-4.900 4.6 1.3 6.6L12 17.4 6.1 20.7l1.3-6.6L2.5 9.5l6.6-.8z"/></svg>Buone feste da Magrini e Ceci</div></div>':''}${FIRMA}`;
   v.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
   avvisoNovita();
   try{const docs=await leggiDocumenti();const G=gruppi(docs);const h=$('#hdoc');if(!h)return;
