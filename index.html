@@ -208,6 +208,7 @@ textarea{width:100%;min-height:140px;padding:12px;border:1px solid var(--line);b
 .tnd-l{position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:40;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.16);max-height:min(60vh,420px);overflow-y:auto;padding:4px;overscroll-behavior:contain}
 .tnd-l button{display:block;width:100%;text-align:left;border:0;background:none;color:var(--ink);font:inherit;font-size:15px;padding:10px 12px;border-radius:8px;cursor:pointer}
 .tnd-l button:hover,.tnd-l button:focus-visible{background:var(--ice);outline:none}.tnd-l button[aria-selected="true"]{background:var(--ice);font-weight:700;color:var(--accent-txt)}
+.tnd-l.fl{position:fixed;right:auto;z-index:1000}.tnd-l button:disabled{opacity:.45;cursor:default}
 .pz-fam{font-family:var(--f-display);font-weight:700;font-size:19px;text-transform:uppercase;letter-spacing:.03em;margin:18px 0 6px}
 .pz-sez{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;padding:10px 12px 4px}
 .pz-box{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
@@ -2928,6 +2929,26 @@ async function bannerNonInviati(v){
 /* ================= PREZZI E CODICI ================= */
 // Prezzi: tabella "prezzi" (codice articolo -> prezzo), visibile solo ad agenti, padroncini e ufficio. Li prepara Claude dagli export di Mexal
 // (listino esercente + particolarita' valide per tutti) e l'ufficio li carica da qui; un prezzo solo si corregge a mano dall'elenco.
+// tutti i <select> del portale: al tocco si apre la nostra tendina invece della finestra nera del telefono.
+// Il select resta dov'è (stesso aspetto da chiuso): scegliendo una voce gli cambiamo il valore e lanciamo "change".
+(()=>{let pop=null,sel=null,toccoY=null;
+  const chiudi=()=>{if(pop){pop.remove();pop=null;sel=null}};
+  const apri=s=>{chiudi();if(s.disabled||!s.options.length)return;sel=s;pop=document.createElement('div');pop.className='tnd-l fl';pop.setAttribute('role','listbox');
+    pop.innerHTML=[...s.options].map((o,i)=>o.hidden?'':`<button type="button" role="option" data-i="${i}" aria-selected="${i===s.selectedIndex}"${o.disabled?' disabled':''}>${esc(o.textContent)}</button>`).join('');
+    document.body.appendChild(pop);const r=s.getBoundingClientRect(),vw=innerWidth,vh=innerHeight,w=Math.min(Math.max(r.width,200),vw-16),left=Math.max(8,Math.min(r.left,vw-w-8));
+    pop.style.width=w+'px';pop.style.left=left+'px';const sotto=vh-r.bottom-12,sopra=r.top-12,giu=sotto>=Math.min(pop.scrollHeight,260)||sotto>=sopra;
+    pop.style.maxHeight=Math.max(140,Math.min(giu?sotto:sopra,420))+'px';
+    if(giu)pop.style.top=(r.bottom+4)+'px';else pop.style.bottom=(vh-r.top+4)+'px';
+    const c=pop.querySelector('[aria-selected="true"]');if(c)pop.scrollTop=c.offsetTop-pop.clientHeight/2+c.offsetHeight/2;
+    pop.onclick=e=>{const b=e.target.closest('[data-i]');if(!b||b.disabled)return;const t=sel;chiudi();const i=+b.dataset.i;if(t.selectedIndex!==i){t.selectedIndex=i;t.dispatchEvent(new Event('input',{bubbles:true}));t.dispatchEvent(new Event('change',{bubbles:true}))}}};
+  const suSel=e=>{const s=e.target.closest&&e.target.closest('select');return s&&!s.multiple&&s.size<=1?s:null};
+  document.addEventListener('touchstart',e=>{toccoY=suSel(e)?e.touches[0].clientY:null},{passive:true,capture:true});
+  document.addEventListener('touchend',e=>{const s=suSel(e);if(!s||toccoY==null)return;const m=Math.abs(e.changedTouches[0].clientY-toccoY);toccoY=null;if(m>10)return;e.preventDefault();if(sel===s)chiudi();else apri(s)},{passive:false,capture:true});
+  document.addEventListener('mousedown',e=>{const s=suSel(e);if(!s)return;e.preventDefault();if(sel===s)chiudi();else apri(s)},true);
+  document.addEventListener('pointerdown',e=>{if(pop&&!pop.contains(e.target)&&!suSel(e))chiudi()},true);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')chiudi()});
+  addEventListener('scroll',e=>{if(pop&&e.target!==pop)chiudi()},true);addEventListener('resize',chiudi);
+})();
 // menù a tendina fatto in casa: sul telefono il <select> apre la finestra nera di sistema
 function tndBind(t,cb){if(!t)return;const b=t.querySelector('.tnd-b'),l=t.querySelector('.tnd-l');
   const chiudi=()=>{l.hidden=true;b.setAttribute('aria-expanded','false');document.removeEventListener('pointerdown',fuori,true)};
