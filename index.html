@@ -374,6 +374,11 @@ body{overflow-anchor:none}
 .mr .mg b{font-family:var(--f-display);font-weight:700;font-size:19px;color:#0d38b3;font-variant-numeric:tabular-nums}.mr .mg b i{font-style:normal;font-size:11px;margin-left:2px;color:var(--muted)}
 .mr .mg small{font-size:12px;font-weight:700}.mr .mg .dpos{color:var(--ok)}.mr .mg .dneg{color:var(--accent-txt)}.mr .mg .gset{color:var(--warn);font-size:15px}
 .mr .step input{width:52px}
+.mc .gv{color:#fff;background:#7b2cbf;border-radius:.35em;padding:.05em .3em;margin-left:.3em;-webkit-text-stroke:0}.mc .gv i{font-style:normal;font-size:.8em;margin-right:.1em}
+body.mordina #msheet{outline:3px solid #7b2cbf;outline-offset:-3px}
+.seg.cso{margin:0 0 8px}.seg.cso .lab{align-self:center;font-size:13px;color:var(--muted);margin-right:4px}.seg.cso button[data-cso="1"]{border-color:#7b2cbf;background:#f3ebfb}.seg.cso button[data-cso="1"][aria-pressed=true]{background:#7b2cbf;color:#fff}
+.ordnota{border-left:4px solid #7b2cbf;background:#f6f0fc;padding:8px 10px;border-radius:8px;margin:0 0 10px;font-size:14px}
+.row small.mgi{display:block;color:#1b4f8a}
 .mc .gb{color:#0d38b3}.mc .gr{color:#b00a20;margin-left:.25em}.mc .gg{color:#0a7d3b;margin-left:.25em}.mc .go{color:#c25a00;margin-left:.1em}.mc .gi{color:#0d38b3;background:#ffe640;padding:0 .25em}
 .st.ok{background:var(--ok)}
 /* quando carichi: scelte a pulsante, in un riquadro rosso su fondo giallo chiaro per farlo notare */
@@ -704,6 +709,9 @@ const code=p=>[...new Set(p[6].map(v=>v[2]).filter(Boolean))].join(' · ');
 const vLab=v=>v[6]||v[0];
 
 function bar(){
+  if(view==='mag'&&MAG.tab==='mod'&&MAG.ordina){$('#bar').hidden=false;const R=magRiep(),t=totCarico();
+    $('#tot').textContent=t.tot;$('#tot2').textContent=(t.righe?t.righe+(t.righe===1?' riga':' righe')+' nell\'ordine':'nessuna riga nell\'ordine')+(R.n+R.ns?' · '+(R.n+R.ns)+' variazioni di magazzino da confermare':'');
+    $('#go').textContent='🛒 Riepilogo';$('#go').disabled=false;return}
   if(view==='mag'){$('#bar').hidden=false;const R=magRiep();
     if(MAG.tab==='inv'){if(!MAG.inv){$('#bar').hidden=true;return}const n=Object.keys(MAG.inv).length;$('#tot').textContent=invTot()+' contati';$('#tot2').textContent=n+(n===1?' referenza':' referenze')+' · sostituisce la giacenza';$('#go').textContent='Conferma inventario';$('#go').disabled=!n;return}
     if(MAG.tab==='sc'){const n=Object.keys(MAG.sc).length;$('#tot').textContent=n?n+(n===1?' scorta modificata':' scorte modificate'):'scorta ideale';$('#tot2').textContent=n?'da salvare':'quanti cartoni vorresti avere sempre';$('#go').textContent='Salva scorte';$('#go').disabled=!n;return}
@@ -714,16 +722,21 @@ function bar(){
     $('#tot2').textContent=R.n+R.ns?(R.n+R.ns)+(R.n+R.ns===1?' riga da confermare':' righe da confermare'):'usa + e − oppure il Modulo';
     $('#go').textContent='Conferma';$('#go').disabled=!(R.n+R.ns);return}
   const onCarico=view==='fam'||view==='mod'||view==='sum';$('#bar').hidden=!onCarico;
-  const keys=Object.keys(st.q).filter(k=>byId[k.split(':')[0]]);const T={ct:0,pz:0,st:0,pl:0};
-  keys.forEach(k=>{T[uOf(k.split(':')[0])]+=st.q[k]});
-  st.extra.forEach(e=>{T[UM[e.u]?e.u:'ct']+=e.q});
-  const righe=keys.length+st.extra.length;
-  $('#tot').textContent=[uTxt(T.ct,'ct')].concat(['pz','st','pl'].filter(u=>T[u]).map(u=>uTxt(T[u],u))).join(' · ');
+  const {righe,tot}=totCarico();
+  $('#tot').textContent=tot;
   $('#tot2').textContent=righe?righe+(righe===1?' riga':' righe')+' nel carico':'nessuna riga nel carico';
   $('#go').textContent=view==='sum'?(st.mod?'Invia modifica':'Invia ordine'):'Riepilogo';
   $('#go').disabled=view==='sum'&&!righe;
 }
-$('#go').onclick=()=>{if(view==='mag')magConferma();else if(view==='sum')confermaInvio();else go('sum')};
+// totale del carico in corso (bozza dell'ordine), usato dalla barra dell'ordine e da quella del magazzino in modalita' Ordine
+function totCarico(){const keys=Object.keys(st.q).filter(k=>byId[k.split(':')[0]]);const T={ct:0,pz:0,st:0,pl:0};
+  keys.forEach(k=>{T[uOf(k.split(':')[0])]+=st.q[k]});(st.extra||[]).forEach(e=>{T[UM[e.u]?e.u:'ct']+=e.q});
+  return {righe:keys.length+(st.extra||[]).length,tot:[uTxt(T.ct,'ct')].concat(['pz','st','pl'].filter(u=>T[u]).map(u=>uTxt(T[u],u))).join(' · ')}}
+// dal magazzino (modalita' Ordine) al Riepilogo dell'ordine: le variazioni di Carico/Scarico non confermate restano salvate
+async function magVaiRiep(){const R=magRiep(),n=R.n+R.ns;
+  if(n&&!(await mChiedi({t:'Hai '+n+(n===1?' variazione':' variazioni')+' di magazzino da confermare',s:'Restano salvate: le confermi dopo, tornando in Carico/Scarico e premendo Conferma.',ok:'Vai al riepilogo'})))return;
+  go('sum')}
+$('#go').onclick=()=>{if(view==='mag'&&MAG.tab==='mod'&&MAG.ordina)magVaiRiep();else if(view==='mag')magConferma();else if(view==='sum')confermaInvio();else go('sum')};
 const TITOLI={home:'Area commerciale',fam:'Foglio di carico',mod:'Foglio di carico',sum:'Foglio di carico',ord:'I miei ordini',doc:'Documenti',uff:'Ufficio',foto:'Foto prodotti',cat:'Catalogo cliente',mag:'Magazzino',prz:'Prezzi e codici'};
 function testata(){const mt=$('#mtabs');if(mt){mt.hidden=view!=='mag';if(view==='mag')magTabs(mt)}const car=view==='fam'||view==='mod'||view==='sum';if(car&&st&&!st.mod&&st.data!==oggi()){st.data=oggi();save();$('#data').value=st.data}schermoAcceso(car);const h=view==='home';$('#home').hidden=h;$('#titolo').textContent=TITOLI[view]||'';$('#tabs').hidden=!car;$('#data').hidden=!car;const magMod=view==='mag'&&magInMod();document.body.classList.toggle('wide',view==='mod'||magMod);if(view!=='mod'&&!magMod)mEsci()}
 $('#home').onclick=()=>{docCart=null;go('home')};
@@ -734,10 +747,10 @@ function indietro(){if(history.state&&history.state.mc&&history.length>1)history
 window.addEventListener('popstate',e=>{const s=e.state;if(!s||!s.mc||!ME||$('#s-app').hidden)return;
   view=s.view;fam=s.fam;sub=s.sub;docCart=s.docCart;docDaHome=s.docDaHome;uffTab=s.uffTab;catFam=s.catFam??null;fotoFam=s.fotoFam??null;if(s.magTab)MAG.tab=s.magTab;if(s.view==='cat'){CAT.passo=CAT.c?(s.catPasso||'lista'):'lista';if(CAT.passo==='lista')CAT.c=null}
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===view));render();window.scrollTo(0,0)});
-function go(v){view=v;if(v==='cat'){CAT.passo='lista';CAT.c=null}if(v!=='fam'){fam=null;sub=null}if(v!=='foto')fotoFam=null;document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));nav();render();window.scrollTo(0,0)}
+function go(v){if(v==='mag')MAG.ordina=false;view=v;if(v==='cat'){CAT.passo='lista';CAT.c=null}if(v!=='fam'){fam=null;sub=null}if(v!=='foto')fotoFam=null;document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));nav();render();window.scrollTo(0,0)}
 
 /* ================= RIGHE PRODOTTO ================= */
-function rowHtml(p,showSec,o){
+function rowHtml(p,showSec,o,mg){
   const one=o!=null, vis=p[6].map((v,vi)=>[v,vi]).filter(([v,vi])=>one?vi===o:(v[4]||qOf(p[0],vi)));
   const multi=!one&&p[6].length>1;
   const on=vis.some(([v,vi])=>qOf(p[0],vi));
@@ -747,9 +760,9 @@ function rowHtml(p,showSec,o){
     <button aria-label="Togli" data-a="m" data-id="${p[0]}" data-vi="${vi}">−</button>
     <input id="q${p[0]}_${vi}${one?'o':''}" inputmode="numeric" pattern="[0-9]*" value="${qOf(p[0],vi)||''}" placeholder="0" data-id="${p[0]}" data-vi="${vi}" aria-label="Quantità ${esc(p[2])} ${esc(v[0])}">
     <button class="plus" aria-label="Aggiungi" data-a="p" data-id="${p[0]}" data-vi="${vi}">+</button></div>`).join('');
-  return `<div class="row${on?' on':''}${p[8]?' evid':''}" data-row="${p[0]}" data-o="${one?o:''}" data-sec="${showSec?1:''}">
+  return `<div class="row${on?' on':''}${p[8]?' evid':''}" data-row="${p[0]}" data-o="${one?o:''}" data-sec="${showSec?1:''}"${mg?' data-mg="1"':''}>
     <div class="info"><button class="pn" data-a="p" data-id="${p[0]}" data-vi="${vis.length?vis[0][1]:0}"><b>${esc(p[2])}${p[3]?'<span class="nov">novità</span>':''}${one&&!p[6][o][4]?' <span class="so">su ordinazione</span>':''}</b>
-    <small>${showSec?esc(FN(p[1]))+' · ':''}${p[1]==='dol'&&cd?'cod. ':''}${cd||(p[4]==null||(one&&p[6][o][1]==null)?'fuori foglio: va in fondo a pagina 2, in blu su giallo':'')}</small>${notes.length?`<small class="nt">${esc(notes.join(' · '))}</small>`:''}${p[8]?'<small class="ev">Peso ridotto: g 2.600</small>':''}${p[1]==='dol'?`<small class="dz">${esc(dolInfo(p))}</small>`:''}${(uOf(p[0])==='st'||uOf(p[0])==='pl')?(()=>{const vi=vis.length?vis[0][1]:0,c=convCt(p,vi,uOf(p[0]),1);return `<small class="cv">${c?'1 '+(uOf(p[0])==='st'?'strato':'pallet')+convTxt(c):'dati '+(uOf(p[0])==='st'?'strato':'pallet')+' mancanti: converte l\'ufficio'}</small>`})():''}</button>
+    <small>${showSec?esc(FN(p[1]))+' · ':''}${p[1]==='dol'&&cd?'cod. ':''}${cd||(p[4]==null||(one&&p[6][o][1]==null)?'fuori foglio: va in fondo a pagina 2, in blu su giallo':'')}</small>${notes.length?`<small class="nt">${esc(notes.join(' · '))}</small>`:''}${mg?`<small class="mgi">${mgInfo(p[0],one?o:0)}</small>`:''}${p[8]?'<small class="ev">Peso ridotto: g 2.600</small>':''}${p[1]==='dol'?`<small class="dz">${esc(dolInfo(p))}</small>`:''}${(uOf(p[0])==='st'||uOf(p[0])==='pl')?(()=>{const vi=vis.length?vis[0][1]:0,c=convCt(p,vi,uOf(p[0]),1);return `<small class="cv">${c?'1 '+(uOf(p[0])==='st'?'strato':'pallet')+convTxt(c):'dati '+(uOf(p[0])==='st'?'strato':'pallet')+' mancanti: converte l\'ufficio'}</small>`})():''}</button>
     ${p[1]==='dol'?'<div class="um"><span class="umf">conf.</span></div>':UMS().length>2?`<select class="umsel" data-us="${p[0]}" aria-label="Unità di misura">${UMS().map(u=>`<option value="${u}" ${uOf(p[0])===u?'selected':''}>${UM[u][0]}</option>`).join('')}</select>`:`<div class="um" role="group" aria-label="Unità di misura">${UMS().map(u=>`<button data-u="${u}" data-id="${p[0]}" aria-pressed="${uOf(p[0])===u}">${UM[u][0]}</button>`).join('')}</div>`}</div>
     <div class="${multi?'vars':''}">${steps}</div></div>`;
 }
@@ -759,7 +772,7 @@ function bindRows(root){
   root.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const id=+b.dataset.id,vi=+b.dataset.vi;setQ(id,vi,qOf(id,vi)+(b.dataset.a==='p'?1:-1));refreshRow(id)});
   root.querySelectorAll('.step input').forEach(i=>{i.onfocus=()=>i.select();i.oninput=()=>{setQ(+i.dataset.id,+i.dataset.vi,i.value);const r=i.closest('.row');r.classList.toggle('on',+i.value>0||byId[i.dataset.id][6].some((v,vi)=>qOf(+i.dataset.id,vi)))}});
 }
-function refreshRow(id){document.querySelectorAll(`[data-row="${id}"]`).forEach(r=>{const o=r.dataset.o===''?null:+r.dataset.o;const t=document.createElement('div');t.innerHTML=rowHtml(byId[id],!!r.dataset.sec,o);const n=t.firstElementChild;r.replaceWith(n);bindRows(n)})}
+function refreshRow(id){document.querySelectorAll(`[data-row="${id}"]`).forEach(r=>{const o=r.dataset.o===''?null:+r.dataset.o;const t=document.createElement('div');t.innerHTML=rowHtml(byId[id],!!r.dataset.sec,o,!!r.dataset.mg);const n=t.firstElementChild;r.replaceWith(n);bindRows(n)})}
 
 /* ================= SOTTOFAMIGLIE / MANTECATO ================= */
 const MSUB=[
@@ -1105,9 +1118,10 @@ const ART_MM={
     dett:k=>{const r=artCarRiga(k)||{};return 'Articolo aggiunto · in magazzino '+giacA(k)+' ct'+(r.nota?' · '+r.nota:'')}},
   inv:{get:k=>(MAG.inv&&MAG.inv[k])||0,set:(k,v)=>invSetK(k,v),testo:k=>{const q=(MAG.inv&&MAG.inv[k])||0;return q?`<span class="gb">${q}</span>`:''},
     on:k=>!!(MAG.inv&&MAG.inv[k]),dett:k=>'Articolo aggiunto · prima dell\'inventario: '+giacA(k)+' ct'}};
+const ART_ORD={get:()=>0,set:()=>{},testo:k=>ART_MM.cs.testo(k),on:k=>ART_MM.cs.on(k),dett:k=>'Articolo aggiunto: questo si ordina da Effettua un ordine'};
 const magModo=()=>MAG.tab==='mod'?'cs':MAG.tab==='giac'?'giac':MAG.tab==='car'&&MAG.ord?'car':MAG.tab==='inv'&&MAG.inv?'inv':null;
 // le celle prese da un articolo leggono e scrivono l'articolo, le altre restano come sono
-function artAvvolgi(M){const modo=view==='mag'?magModo():null,H=modo&&ART_MM[modo];ART_MAP={};ART_NOMI=[];ART_RESTO=[];if(!H||M._art)return M;
+function artAvvolgi(M){const modo=view==='mag'?magModo():null,H=modo==='cs'&&MAG.ordina?ART_ORD:modo&&ART_MM[modo];ART_MAP={};ART_NOMI=[];ART_RESTO=[];if(!H||M._art)return M;
   const pl=artPiano(modo);ART_MAP=pl.map;ART_NOMI=pl.nomi;ART_RESTO=pl.resto;if(!ART_NOMI.length&&!ART_RESTO.length)return M;
   const A=(id,vi)=>ART_MAP[gk(id,vi)];
   return Object.assign({},M,{_art:1,get:(id,vi)=>{const a=A(id,vi);return a?H.get(a):M.get(id,vi)},set:(id,vi,v)=>{const a=A(id,vi);return a?H.set(a,v):M.set(id,vi,v)},
@@ -1170,6 +1184,19 @@ const MM_MAG={pz:true,get:(id,vi)=>Math.max(0,giac(id,vi)+(MAG.d[gk(id,vi)]||0))
   hint:'In blu la giacenza di partenza, in rosso quello che hai venduto, in verde quello che hai caricato. Tocca la casella e usa − per segnare una vendita, + per un carico, poi Conferma in basso. Le vendite di un prodotto restano sul foglio finché non lo ricarichi da un ordine (Carico ordine): allora per quel prodotto si riparte da zero. "Aggiorna giacenza" porta nel blu i carichi fatti a mano (verdi); i rossi restano.',
   vuoto:['Tocca una casella del modulo','Poi − per segnare una vendita, + per un carico'],
   dett:(e,p,v)=>{const c=contaDi(e.id,e.vi),F=q=>fq(e.id,q);return 'Partenza '+F(c.base)+(c.neg?' · venduti '+F(c.neg):'')+(c.pos?' · caricati '+F(c.pos):'')+' · ora '+F(c.ora)+(c.pend?' ('+fq(e.id,c.pend,1)+' da confermare)':'')+(NX(e.id)?' · cartone da '+NX(e.id)+' '+PZL(e.id):'')+(v[2]?' · '+v[2]:'')}};
+// Carico/Scarico in modalita' Ordine (richiesta di Manuel, dic 2026): lo stesso Modulo con blu, rosso e verde del magazzino,
+// ma toccando una casella si scrive la quantita' da ORDINARE (bozza dell'ordine, la stessa di Effettua un ordine), in viola.
+// Vale per tutte le righe del foglio, anche senza giacenza. Il magazzino non cambia.
+const ordTxt=e=>{const q=qOf(e.id,e.vi);if(!q)return '';const u=uOf(e.id);return `<span class="gv"><i>🛒</i>${q}${u!=='ct'?ULAB(u)[0]:''}</span>`};
+const MM_CSO={um:true,nomi:false,get:(id,vi)=>qOf(id,vi),set:(id,vi,v)=>setQ(id,vi,v),
+  testo:e=>MM_MAG.testo(e)+ordTxt(e),
+  cls:e=>{const c=contaDi(e.id,e.vi);return 'mc'+(c.base||c.pos||c.neg||qOf(e.id,e.vi)?' on':'')+(mSel===e.k?' sel':'')},
+  hint:'Modalità ordine: tocca la casella di qualsiasi prodotto del foglio, anche se non ce l\'hai in magazzino, e scrivi quanto vuoi ordinare (CT cartoni, PZ pezzi). In viola con il 🛒 quello che stai ordinando; blu, rosso e verde restano il magazzino. Poi "Vai al riepilogo" in basso per inviare l\'ordine.',
+  vuoto:['Tocca una casella del modulo','Poi scrivi quanto ordinare: CT cartoni, PZ pezzi'],
+  dett:(e,p,v)=>{const c=contaDi(e.id,e.vi),F=q=>fq(e.id,q);return 'Magazzino: ora '+F(c.ora)+(c.neg?' · venduti '+F(c.neg):'')+(c.pos?' · caricati '+F(c.pos):'')+(v[2]?' · '+v[2]:'')+(v[4]?'':' · su ordinazione')}};
+// riga piccola con il magazzino, nell'Elenco di Carico/Scarico in modalita' Ordine
+function mgInfo(id,vi){const g=giac(id,vi);if(!CONTA.ok)return 'In magazzino: '+fq(id,g);const c=contaDi(id,vi);
+  return 'In magazzino: '+fq(id,c.ora)+(c.neg?' · venduti '+fq(id,c.neg):'')+(c.pos?' · caricati '+fq(id,c.pos):'')}
 // Modulo della scorta ideale: giacenza in blu, scorta ideale in arancio; si scrive la scorta
 const MM_SC={get:(id,vi)=>scorta(id,vi),set:(id,vi,v)=>scSet(gk(id,vi),v),
   testo:e=>{const sc=scorta(e.id,e.vi);return sc?`<span class="gi">${sc}</span>`:''},
@@ -1398,16 +1425,36 @@ function giacRiga([p,vi]){const g=giac(p[0],vi),d=MAG.d[gk(p[0],vi)]||0;
   return `<div class="mr"><div class="mn"><b>${esc(nomeV(p,vi))}</b><small>${esc(S[p[1]])}${p[6][vi]&&p[6][vi][2]?' · '+esc(p[6][vi][2]):''}${d?` · <b style="color:${d>0?'var(--ok)':'var(--accent)'}">${fq(p[0],d,1)} da confermare</b>`:''}</small></div><div class="mg"><b>${fqH(p[0],g)}</b></div></div>`}
 // Carico / Scarico: Modulo (come prima) oppure Elenco con le referenze in magazzino (- per scaricare) e le famiglie per caricare
 function renderCS(v){
-  const testa=`<div class="seg sub" style="margin-bottom:8px"><button data-csv="el" aria-pressed="${MAG.csv!=='mod'}">Elenco</button><button data-csv="mod" aria-pressed="${MAG.csv==='mod'}">Modulo</button></div>`;
+  const ordina=!!MAG.ordina;
+  const testa=`<div class="seg sub" style="margin-bottom:8px"><button data-csv="el" aria-pressed="${MAG.csv!=='mod'}">Elenco</button><button data-csv="mod" aria-pressed="${MAG.csv==='mod'}">Modulo</button></div>`+
+   `<div class="seg sub cso" role="group" aria-label="Cosa fai toccando un prodotto"><span class="lab">Tocco per:</span><button data-cso="0" aria-pressed="${!ordina}">Carico/Scarico</button><button data-cso="1" aria-pressed="${ordina}">🛒 Ordine</button></div>`;
+  const csoBind=()=>v.querySelectorAll('[data-cso]').forEach(b=>b.onclick=()=>{MAG.ordina=b.dataset.cso==='1';mSel=null;render()});
+  if(ordina&&MAG.csv!=='mod'){v.innerHTML=testa+`<p class="ordnota">Modalità <b>ordine</b>: scrivi quanto vuoi <b>ordinare</b>; il magazzino non cambia. Sotto ogni prodotto vedi quanto ne hai e quanto hai venduto. Poi <b>Vai al riepilogo</b> in basso.</p>
+   <input class="search" id="cscerca" type="search" placeholder="Cerca un prodotto oppure scegli la famiglia qui sotto…" value="${esc(MAG.csQ)}" autocomplete="off"><div id="csres"></div>`;
+    v.querySelectorAll('[data-csv]').forEach(b=>b.onclick=()=>{MAG.csv=b.dataset.csv;render()});csoBind();
+    if(!CONTA.ok)contaCarica().then(()=>{if(view==='mag'&&MAG.tab==='mod'&&MAG.ordina&&MAG.csv!=='mod')render()}).catch(()=>{CONTA={dal:null,S:{},ok:true}});
+    const riga=([p,vi])=>rowHtml(p,false,vi,true);
+    const drawO=()=>{const q=MAG.csQ,r=$('#csres');
+      if(q.trim().length>1){const list=search(q).slice(0,40).flatMap(p=>p[6].map((vv,vi)=>[p,vi]).filter(([vv,vi])=>vv[4]||qOf(p[0],vi)||giac(p[0],vi)));
+        r.innerHTML=list.length?`<div class="list">${list.map(riga).join('')}</div>`:'<div class="empty">Nessun prodotto trovato.</div>';bindRows(r);return}
+      if(MAG.csFam!=null){const fi=MAG.csFam,list=P.filter(p=>p[1]===fi).flatMap(p=>p[6].map((vv,vi)=>[p,vi]).filter(([vv,vi])=>p[6].length===1||vv[4]||qOf(p[0],vi)||giac(p[0],vi)));
+        const gr=[];list.forEach(x=>{let g=gr.find(y=>y[0]===x[0][7]);if(!g){g=[x[0][7],[]];gr.push(g)}g[1].push(x)});
+        r.innerHTML=`<div class="back fissa"><button id="csbk">‹ Famiglie</button><h2>${esc(S[fi])}</h2></div>`+gr.map(([sez,xs])=>`${sez&&sez.toLowerCase()!==S[fi].toLowerCase()?`<div class="lbl sub">${esc(sez)}</div>`:''}<div class="list">${xs.map(riga).join('')}</div>`).join('');
+        $('#csbk').onclick=()=>{MAG.csFam=null;drawO();window.scrollTo(0,0)};bindRows(r);return}
+      const inMag=magRighe('');const nOrd=i=>Object.keys(st.q).filter(k=>byId[k.split(':')[0]]&&byId[k.split(':')[0]][1]===i).length;
+      r.innerHTML=(inMag.length?`<div class="lbl">In magazzino</div><div class="list">${inMag.map(riga).join('')}</div>`:'')+
+        `<div class="lbl">Ordina da famiglia</div><div class="fams">${S.map((nm,i)=>{const c=nOrd(i),n=P.filter(p=>p[1]===i).length;return `<button class="fam${c?' has':''}" data-csf="${i}"><b>${esc(nm)}</b><span>${c?c+' nell\'ordine · ':''}${n} prodotti</span></button>`}).join('')}</div>`;
+      bindRows(r);r.querySelectorAll('[data-csf]').forEach(b=>b.onclick=()=>{MAG.csFam=+b.dataset.csf;drawO();window.scrollTo(0,0)})};
+    $('#cscerca').oninput=e=>{MAG.csQ=e.target.value;drawO()};drawO();return}
   if(MAG.csv==='mod'){
-    if(!CONTA.ok){v.innerHTML=testa+'<div class="empty">Carico le vendite…</div>';v.querySelectorAll('[data-csv]').forEach(b=>b.onclick=()=>{MAG.csv=b.dataset.csv;render()});
+    if(!CONTA.ok){v.innerHTML=testa+'<div class="empty">Carico le vendite…</div>';v.querySelectorAll('[data-csv]').forEach(b=>b.onclick=()=>{MAG.csv=b.dataset.csv;render()});csoBind();
       contaCarica().then(()=>{if(view==='mag'&&MAG.tab==='mod'&&MAG.csv==='mod')render()}).catch(()=>{CONTA={dal:null,S:{},ok:true};render()});return}
     const tot=contaTot();
     v.innerHTML=testa+`<div class="contabar"><span>Vendite da ricaricare: <b>${tot||'0 ct'}</b></span><button class="btn sm" id="caz">↻ Aggiorna giacenza</button></div><div id="csmod"></div>`;
-    v.querySelectorAll('[data-csv]').forEach(b=>b.onclick=()=>{MAG.csv=b.dataset.csv;render()});$('#caz').onclick=contaAzzera;renderMod($('#csmod'));return}
+    v.querySelectorAll('[data-csv]').forEach(b=>b.onclick=()=>{MAG.csv=b.dataset.csv;render()});csoBind();$('#caz').onclick=contaAzzera;renderMod($('#csmod'));return}
   v.innerHTML=testa+`<p class="note" style="margin:0 0 10px">Per <b>scaricare</b> premi <b>−</b> sulle referenze in magazzino; per <b>caricare</b> premi <b>+</b>, oppure apri una famiglia per le referenze che non hai ancora. Poi <b>Conferma</b> in basso.</p>
    <input class="search" id="cscerca" type="search" placeholder="Cerca una referenza oppure scegli la famiglia qui sotto…" value="${esc(MAG.csQ)}" autocomplete="off"><div id="csres"></div>`;
-  v.querySelectorAll('[data-csv]').forEach(b=>b.onclick=()=>{MAG.csv=b.dataset.csv;render()});
+  v.querySelectorAll('[data-csv]').forEach(b=>b.onclick=()=>{MAG.csv=b.dataset.csv;render()});csoBind();
   const gruppi=list=>{const groups=[];list.forEach(x=>{let g=groups.find(y=>y[0]===x[0][7]);if(!g){g=[x[0][7],[]];groups.push(g)}g[1].push(x)});return groups};
   const draw=()=>{const q=MAG.csQ;const r=$('#csres');const keys=new Set([...Object.keys(MAG.G),...Object.keys(MAG.d)].filter(k=>k!=='_ok'));
     if(q.trim().length>1){const list=search(q).slice(0,40).flatMap(p=>p[6].map((vv,vi)=>[p,vi]).filter(([vv,vi])=>p[6].length===1||vv[4]||keys.has(gk(p[0],vi))));
@@ -3004,7 +3051,7 @@ async function przImporta(file,v){const m=$('#pz-m');if(!file)return;const dice=
     const imp=await sb.from('impostazioni').upsert({chiave:'prezzi',valore:{aggiornato:J.aggiornato,listino:J.listino||'',righe:righe.length},aggiornato_il:new Date().toISOString()},{onConflict:'chiave'});if(imp.error)throw imp.error;
     log('prezzi_caricati',righe.length+' prezzi al '+J.aggiornato);PRZ=null;await renderPrz(v)}
   catch(e){dice('Caricamento non riuscito: '+(e.message||e)+'. I prezzi di prima sono rimasti.',1);$('#pz-file').value=''}}
-async function render(){const v=$('#view');if(typeof setMini==='function')setMini(false);MM=view==='mag'?(MAG.tab==='giac'&&MAG.gsv==='mod'?MM_GIAC:MAG.tab==='sc'&&MAG.scv==='mod'?MM_SC:MAG.tab==='car'&&MAG.ord&&MAG.carv==='mod'?MM_CAR:MAG.tab==='inv'&&MAG.inv&&MAG.invv==='mod'?MM_INV:MM_MAG):MM_ORD;
+async function render(){const v=$('#view');if(typeof setMini==='function')setMini(false);MM=view==='mag'?(MAG.tab==='giac'&&MAG.gsv==='mod'?MM_GIAC:MAG.tab==='sc'&&MAG.scv==='mod'?MM_SC:MAG.tab==='car'&&MAG.ord&&MAG.carv==='mod'?MM_CAR:MAG.tab==='inv'&&MAG.inv&&MAG.invv==='mod'?MM_INV:MAG.tab==='mod'&&MAG.ordina?MM_CSO:MM_MAG):MM_ORD;document.body.classList.toggle('mordina',view==='mag'&&MAG.tab==='mod'&&!!MAG.ordina);
   if(view==='fam'){renderFam(v);bannerModifica(v);if(fam===null&&!st.mod)bannerNonInviati(v)}else if(view==='mod'){renderMod(v);bannerModifica(v)}else if(view==='sum'){renderSum(v);bannerModifica(v)}else if(view==='ord')await renderOrd(v);else if(view==='uff')await renderUff(v);else if(view==='doc')await renderDoc(v);else if(view==='home')await renderHome(v);else if(view==='foto')await renderFoto(v);else if(view==='mag')await renderMag(v);else if(view==='cat')await renderCat(v);else if(view==='prz')await renderPrz(v);testata();bar();if(view==='mod'||(view==='mag'&&magInMod()))mAltezza();instAgg()}
 sb.auth.onAuthStateChange((ev)=>{if(ev==='SIGNED_OUT')show('s-login')});
 // ---- Installa come app ----
