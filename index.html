@@ -199,6 +199,13 @@ textarea{width:100%;min-height:140px;padding:12px;border:1px solid var(--line);b
 .extra select{padding:10px 6px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
 .extra input{padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);min-width:0}
 .empty{padding:22px;text-align:center;color:var(--muted)}
+.mx-g{background:var(--ice);padding:10px 12px;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;border-top:1px solid var(--line)}.pz-box>.mx-g:first-child{border-top:0}
+.mx-g b{flex:1 1 100%;font-size:14px}.mx-g input,.mx-r input{width:92px;padding:8px 9px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;font-size:16px;text-align:center;font-variant-numeric:tabular-nums}
+.mx-r{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:8px 12px;border-top:1px solid var(--line)}
+.mx-r .n{font-weight:600;overflow-wrap:anywhere}.mx-r .n small{display:block;font-weight:400;color:var(--muted);font-size:13px}
+.mx-r .k{grid-row:1/span 2;grid-column:2;display:flex;align-items:center;gap:6px}.mx-r .k i{font-style:normal;color:var(--ok);width:14px}
+.mx-r.on input{border-color:#7b2cbf;background:#f6f0fc}.mx-r input:disabled{opacity:.4}
+.mx-avv{border:2px solid #c8102e;background:#fff2f2;border-radius:10px;padding:10px 12px;margin:0 0 12px;color:#7a0b1b}.mx-avv li{margin:3px 0}
 .pz-top{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 8px}.pz-top input,.pz-top select{flex:1 1 180px;min-width:0;padding:12px 13px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-size:16px}
 .tnd{position:relative;flex:1 1 180px;min-width:0}
 .tnd-b{width:100%;display:flex;align-items:center;gap:8px;padding:12px 13px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-size:16px;text-align:left;cursor:pointer}
@@ -1649,7 +1656,7 @@ function renderSum(v){
   // "Quando carichi?" ora si sceglie nel riquadro di conferma dell'invio (obbligatorio): vedi confermaInvio
   h+=`<div class="field" style="margin-top:16px"><label for="nota">Note per l'ufficio (facoltative, arrivano nella mail e non sul PDF)</label><input id="nota" value="${esc(st.nota||'')}" placeholder="es. carico per domenica"></div>`;
   h+=`<div id="conf"></div><div id="svbox" style="margin-top:12px"></div><div id="smsg" class="msg"></div>
-  <p class="note">La bozza resta salvata su questo telefono finché non premi “Invia ordine”. Dopo l'invio puoi riaprirlo entro un'ora da I miei ordini, finché l'ufficio non lo mette in preparazione; da quando lo riapri hai 30 minuti per inviare la modifica. Poi per correzioni chiama l'ufficio.</p></div>`;
+  <p class="note">La bozza resta salvata su questo telefono finché non premi “Invia ordine”. Dopo l'invio puoi riaprirlo entro 30 minuti da I miei ordini, finché l'ufficio non lo mette in preparazione; da quando lo riapri hai almeno 5 minuti per inviare la modifica. Poi per correzioni chiama l'ufficio.</p></div>`;
   v.innerHTML=h;
   if($('#riepant')){anteprimaRiep($('#riepant'),'gel');$('#riepant').onclick=()=>apriAnteprima('gel')}
   if($('#riepantd')){anteprimaRiep($('#riepantd'),'dol');$('#riepantd').onclick=()=>apriAnteprima('dol')}
@@ -1773,8 +1780,8 @@ async function nuvoletta(dopo){if(dopo.dataset.nv||dopo.dataset.doppio)return;do
 
 // righe del carico nel formato salvato nell'ordine
 function righeCarico(){return Object.keys(st.q).filter(k=>byId[k.split(':')[0]]).map(k=>{const [id,vi]=k.split(':').map(Number);const u=uOf(id),r={p:id,v:vi,q:st.q[k],u};if(st.d&&st.d[id])r.d=st.d[id];if(u==='st'||u==='pl'){const c=convCt(byId[id],vi,u,st.q[k]);if(c)r.ct=c}return r})}
-const MOD_MIN=60; // minuti per modificare un ordine dopo il primo invio
-const MOD_APERTA=30; // chi apre la modifica entro l'ora ha comunque 30 minuti dall'apertura per inviarla
+const MOD_MIN=30; // minuti per modificare un ordine dopo il primo invio (dic 2026: 30, per il carico in Mexal)
+const MOD_APERTA=5; // chi apre la modifica entro i 30 minuti ha 5 minuti dall'apertura per inviarla, con il conto alla rovescia
 const scadBase=o=>new Date(o.inviato_il||o.creato_il).getTime()+MOD_MIN*60000;
 const scadenzaMod=o=>Math.max(scadBase(o),o.modifica_aperta_il?new Date(o.modifica_aperta_il).getTime()+MOD_APERTA*60000:0);
 const modificabile=o=>o.stato==='inviato'&&Date.now()<scadenzaMod(o);
@@ -1782,7 +1789,7 @@ const oraIt=t=>new Date(t).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-
 // riapre un ordine inviato nel foglio di carico; un eventuale carico in corso viene messo da parte e ripristinato dopo
 async function modificaOrdine(o){
   if(!modificabile(o))return alert('Il tempo per modificare questo ordine è scaduto oppure l\'ufficio lo ha già messo in preparazione: per correzioni chiama l\'ufficio.');
-  // segno l'apertura: da adesso ci sono 30 minuti per inviare la modifica, anche se l'ora dall'invio scade nel frattempo
+  // segno l'apertura: da adesso ci sono 5 minuti per inviare la modifica, anche se i 30 minuti dall'invio scadono nel frattempo
   if(Date.now()<scadBase(o)){try{const {data,error}=await sb.from('ordini').update({modifica_aperta_il:new Date().toISOString()}).eq('id',o.id).select('modifica_aperta_il').single();if(!error&&data&&data.modifica_aperta_il)o.modifica_aperta_il=data.modifica_aperta_il}catch(e){}}
   if(!st.mod&&(Object.keys(st.q).length||st.extra.length))store.set(DKEY()+'_sospesa',st);
   const q={},u={},dd={};(o.righe||[]).forEach(r=>{if(byId[r.p]){q[r.p+':'+r.v]=r.q;if(r.u&&r.u!=='ct')u[r.p]=r.u;if(r.d)dd[r.p]=r.d}});
@@ -1808,15 +1815,20 @@ async function inviaModifica(m){
 }
 // riquadro "stai modificando" sopra il foglio di carico e il riepilogo
 function bannerModifica(v){if(!st.mod||(view!=='fam'&&view!=='mod'&&view!=='sum'))return;const d=document.createElement('div');d.className='card';d.style.borderColor='var(--accent)';
-  const min=Math.max(0,Math.round((st.mod.scade-Date.now())/60000));
-  d.innerHTML=`<b>Stai modificando l'ordine N. ${st.mod.numero}</b><p class="note" style="margin:4px 0 8px">${min>0?'Puoi inviare la modifica fino alle '+oraIt(st.mod.scade)+' (ancora '+min+' min). Cambia le quantità e poi Riepilogo → Invia modifica.':'Tempo scaduto: la modifica non può più essere inviata. Per correzioni chiama l\'ufficio.'}</p><button class="btn sm" id="annmod">Annulla modifica</button>`;
-  v.prepend(d);d.querySelector('#annmod').onclick=()=>{if(!confirm('Annullare la modifica? L\'ordine resta com\'era quando lo hai inviato.'))return;chiudiModifica();render()}}
+  d.innerHTML=`<b>Stai modificando l'ordine N. ${st.mod.numero}</b><p class="note cdm" style="margin:4px 0 8px"></p><button class="btn sm" id="annmod">Annulla modifica</button>`;
+  v.prepend(d);d.querySelector('#annmod').onclick=()=>{if(!confirm('Annullare la modifica? L\'ordine resta com\'era quando lo hai inviato.'))return;chiudiModifica();render()};
+  // conto alla rovescia, aggiornato ogni secondo finche' il riquadro e' sulla pagina
+  const p=d.querySelector('.cdm'),agg=()=>{if(!d.isConnected||!st.mod){clearInterval(t);return}const ms=st.mod.scade-Date.now();
+    if(ms<=0){p.innerHTML='<b style="color:var(--accent-txt)">Tempo scaduto:</b> la modifica non può più essere inviata. Per correzioni chiama l\'ufficio.';clearInterval(t);return}
+    const sec=Math.ceil(ms/1000);p.innerHTML=`Tempo per inviare la modifica: <b style="font-size:18px;font-variant-numeric:tabular-nums;color:${sec<=60?'var(--accent-txt)':'inherit'}">${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}</b> (fino alle ${oraIt(st.mod.scade)}). Cambia le quantità e poi Riepilogo → Invia modifica.`};
+  const t=setInterval(agg,1000);agg()}
 // mail all'ufficio con il PDF allegato (se non parte, l'ordine resta comunque nel portale)
 async function inviaMail(o,utente=ME){nonInvCache.t=0;
   try{const b64=bytes=>{let bin='';const u8=new Uint8Array(bytes);for(let i=0;i<u8.length;i+=0x8000)bin+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(bin)};
     const {g,d}=await pdfDue(o,utente); // foglio dei gelati e, se serve, foglio della linea dolciaria: due allegati nella stessa mail
+    let csv=null;try{csv=await csvMexal(o,utente)}catch(e){log('csv_mexal_errore',String(e.message||e).slice(0,300))} // solo per gli agenti con il codice Mexal
     const {data:{session}}=await sb.auth.getSession();
-    const r=await fetch(SB_URL+'/functions/v1/invia-ordine',{method:'POST',headers:{'Content-Type':'application/json','apikey':SB_KEY,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({id:o.id,pdf:g?b64(g):null,pdf2:d?b64(d):null})});
+    const r=await fetch(SB_URL+'/functions/v1/invia-ordine',{method:'POST',headers:{'Content-Type':'application/json','apikey':SB_KEY,'Authorization':'Bearer '+session.access_token},body:JSON.stringify({id:o.id,pdf:g?b64(g):null,pdf2:d?b64(d):null,csv:csv?b64(csv.bytes):null,csvNome:csv?csv.nome:null})});
     if(!r.ok)throw new Error(await r.text());return true}
   catch(e){console.warn('mail ordine non inviata',e);log('email_ordine_errore',String(e.message||e).slice(0,300));return String(e.message||e)}
 }
@@ -1976,6 +1988,53 @@ async function pdfUnito(fs){if(fs.length===1)return fs[0];const {PDFDocument}=PD
 // condivisione del PDF (WhatsApp, mail, Drive...) con il menu del telefono; il file si prepara prima, cosi' il tocco su Condividi parte subito
 const pdfPronti={};
 function nomePdf(o,utente){return `Carico_${NUM(o)}_${(utente.nome_stampa||utente.username||'').replace(/[^A-Za-z0-9]+/g,'_')}_${o.data}.pdf`}
+
+/* ================= CSV PER MEXAL (carico del magazzino dell'agente) ================= */
+// Un file per ordine, solo per gli account con il codice agente Mexal. Niente prezzi. Il formato si cambia qui:
+// colonne (CSV_COL), separatore (CSV_SEP), testi delle note. Codifica Windows (cp1252), righe chiuse da CRLF, intestazione in prima riga.
+const CSV_COL=['riferimento','numero_ordine','versione','data','codice_agente','magazzino','cartella','codice_articolo','descrizione','quantita','um','nota'];
+const CSV_SEP=';';
+let CCAR=null; // codici di carico raggruppati: {codice articolo: codice raggruppato}
+async function ccCarica(){const r=await csTabella('codici_carico','codice');CCAR={};r.forEach(x=>{if(x.carico&&String(x.carico).trim())CCAR[x.codice]=String(x.carico).trim()});return CCAR}
+const csvCampo=x=>{x=x==null?'':String(x);return x.includes(CSV_SEP)||/["\r\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x};
+const csvUm=u=>u==='pz'?'PZ':u==='st'?'STR':u==='pl'?'PLT':'CT';
+const csvFam=p=>p[1]==='dol'?DOLN:(S[p[1]]||'');
+const csvEt=(p,vi)=>p[6].length>1&&p[6][vi]?p[6][vi][0]:'';
+// descrizione dell'articolo: sezione (se diversa dalla famiglia), nome, formato
+const csvDesc=(p,vi)=>{const sz=p[7]&&p[7].toLowerCase()!==csvFam(p).toLowerCase()?p[7]+' ':'';return (sz+p[2]+(csvEt(p,vi)?' '+csvEt(p,vi):'')).replace(/\s+/g,' ').trim().slice(0,100)};
+// descrizione della riga raggruppata: sezione e formato, senza il gusto
+const csvDescGr=(p,vi)=>((p[7]||csvFam(p))+(csvEt(p,vi)?' '+csvEt(p,vi):'')).replace(/\s+/g,' ').trim().slice(0,100);
+function csvRighe(o,utente,cc){
+  const chi=(utente.nome_stampa||utente.nome||utente.username||'').toUpperCase(),[yy,mm,dd]=String(o.data).slice(0,10).split('-'),dt=`${dd}/${mm}/${yy}`,ver=o.versione||1;
+  const base={riferimento:`Ordine portale ${chi} n. ${NUM(o)} del ${dt}${ver>1?' (versione '+ver+')':''}`,numero_ordine:NUM(o),versione:ver,data:dt,codice_agente:utente.mexal_agente||'',magazzino:utente.mexal_magazzino??'',cartella:utente.mexal_cartella||''};
+  const R=[],grp={},rag=!!utente.carico_raggruppato,add=x=>R.push({...base,...x});
+  (o.righe||[]).forEach(r=>{const p=byId[r.p];
+    if(!p){add({codice_articolo:'',descrizione:'prodotto non più a catalogo',quantita:r.q,um:csvUm(r.u),nota:'SENZA CODICE: prodotto non più a catalogo'});return}
+    const v=p[6][r.v]||p[6][0]||[],cod=v[2]||'',desc=csvDesc(p,r.v),nota=[];let q=r.q,um='CT';
+    if(r.u==='pz'){um='PZ';nota.push('ORDINATO A PEZZI, NON CONVERTITO')}
+    else if(r.u==='st'||r.u==='pl'){if(r.ct){q=r.ct;nota.push('ordinati '+r.q+' '+UM[r.u][r.q==1?1:2])}else{um=csvUm(r.u);nota.push('NON CONVERTITO IN CARTONI')}}
+    if(p[1]==='dol')nota.push('linea dolciaria');
+    if(r.d){add({codice_articolo:'',descrizione:r.d,quantita:q,um,nota:['SENZA CODICE: descrizione modificata (era: '+desc+(cod?', cod. '+cod:'')+')'].concat(nota).join(' · ')});return}
+    if(!cod){add({codice_articolo:'',descrizione:desc,quantita:q,um,nota:['SENZA CODICE'].concat(nota).join(' · ')});return}
+    const g=rag?cc[cod]:null;
+    if(g&&um==='CT'){let x=grp[g];if(!x){x=grp[g]={...base,codice_articolo:g,descrizione:csvDescGr(p,r.v),quantita:0,um:'CT',_d:[],_n:[]};R.push(x)}
+      x.quantita+=q;x._d.push(p[2]+' '+q);nota.forEach(n=>{if(!x._n.includes(n))x._n.push(n)});return}
+    if(g){add({codice_articolo:g,descrizione:csvDescGr(p,r.v),quantita:q,um,nota:['raggruppato: '+p[2]].concat(nota).join(' · ')});return}
+    add({codice_articolo:cod,descrizione:desc,quantita:q,um,nota:nota.join(' · ')})});
+  (o.extra||[]).forEach(e=>add({codice_articolo:'',descrizione:e.d,quantita:e.q,um:csvUm(e.u),nota:'SENZA CODICE: prodotto aggiunto'+(e.u==='pz'?' · ORDINATO A PEZZI, NON CONVERTITO':e.u==='st'||e.u==='pl'?' · NON CONVERTITO IN CARTONI':'')}));
+  R.forEach(x=>{if(x._d){x.nota=x._d.join(' + ')+(x._n.length?' · '+x._n.join(' · '):'');delete x._d;delete x._n}});
+  return R}
+// testo in codifica Windows (cp1252): i caratteri che non esistono diventano "?"
+const CP1252={0x20AC:0x80,0x201A:0x82,0x0192:0x83,0x201E:0x84,0x2026:0x85,0x2020:0x86,0x2021:0x87,0x02C6:0x88,0x2030:0x89,0x0160:0x8A,0x2039:0x8B,0x0152:0x8C,0x017D:0x8E,0x2018:0x91,0x2019:0x92,0x201C:0x93,0x201D:0x94,0x2022:0x95,0x2013:0x96,0x2014:0x97,0x02DC:0x98,0x2122:0x99,0x0161:0x9A,0x203A:0x9B,0x0153:0x9C,0x017E:0x9E,0x0178:0x9F};
+function cp1252(t){const out=[];for(const ch of t){const c=ch.codePointAt(0);out.push(c<128||(c>=0xA0&&c<256)?c:(CP1252[c]||0x3F))}return new Uint8Array(out)}
+// il file CSV di un ordine (null se l'account non ha il codice agente Mexal)
+async function csvMexal(o,utente){if(!utente||!utente.mexal_agente)return null;
+  let cc={};try{cc=await ccCarica()}catch(e){if(utente.carico_raggruppato)throw new Error('codici raggruppati non letti: '+(e.message||e))} // senza i codici raggruppati il file per un agente "raggruppato" sarebbe sbagliato
+  const R=csvRighe(o,utente,cc),txt=[CSV_COL.join(CSV_SEP)].concat(R.map(x=>CSV_COL.map(c=>csvCampo(x[c])).join(CSV_SEP))).join('\r\n')+'\r\n';
+  return {nome:nomePdf(o,utente).replace(/\.pdf$/,(o.versione>1?'_v'+o.versione:'')+'.csv'),bytes:cp1252(txt),righe:R}}
+async function scaricaCsv(o,utente){try{const c=await csvMexal(o,utente);if(!c)return alert('Questo account non ha il codice agente Mexal.');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c.bytes],{type:'text/csv;charset=windows-1252'}));a.download=c.nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
+  catch(e){alert('Non riesco a creare il CSV: '+(e.message||e))}}
 const pdfFatti={}; // PDF gia' pronti, leggibili subito: il telefono permette di condividere solo nell'istante del tocco
 const kPdf=o=>o.id+'_'+(o.versione||1);
 function preparaPdf(o,utente){const k=kPdf(o);return pdfPronti[k]||(pdfPronti[k]=filesOrdine(o,utente).then(fs=>pdfFatti[k]=fs).catch(e=>{delete pdfPronti[k];throw e}))}
@@ -2009,23 +2068,23 @@ async function scaricaPdf(o,utente){
 /* ================= UFFICIO ================= */
 let uffTab='ordini',uffData=oggi(),uffTutti=false;
 async function renderUff(v){
-  v.innerHTML=`<div class="seg"><button data-t="ordini" aria-pressed="${uffTab==='ordini'}">Ordini</button><button data-t="utenti" aria-pressed="${uffTab==='utenti'}">Account</button><button data-t="documenti" aria-pressed="${uffTab==='documenti'}">Documenti</button><button data-t="catalogo" aria-pressed="${uffTab==='catalogo'}">Catalogo</button></div><div id="uv"></div>`;
+  v.innerHTML=`<div class="seg"><button data-t="ordini" aria-pressed="${uffTab==='ordini'}">Ordini</button><button data-t="utenti" aria-pressed="${uffTab==='utenti'}">Account</button><button data-t="documenti" aria-pressed="${uffTab==='documenti'}">Documenti</button><button data-t="catalogo" aria-pressed="${uffTab==='catalogo'}">Catalogo</button><button data-t="mexal" aria-pressed="${uffTab==='mexal'}">Codici Mexal</button></div><div id="uv"></div>`;
   v.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{uffTab=b.dataset.t;nav();renderUff(v)});
-  if(uffTab==='ordini')uffOrdini($('#uv'));else if(uffTab==='documenti')uffDocumenti($('#uv'));else if(uffTab==='catalogo')uffCatalogo($('#uv'));else uffUtenti($('#uv'));
+  if(uffTab==='ordini')uffOrdini($('#uv'));else if(uffTab==='documenti')uffDocumenti($('#uv'));else if(uffTab==='catalogo')uffCatalogo($('#uv'));else if(uffTab==='mexal')uffMexal($('#uv'));else uffUtenti($('#uv'));
 }
 async function uffOrdini(v){
   v.innerHTML=`<div class="field"><label for="ud">Ordini con carico del giorno</label><div class="mrow"><input id="ud" type="date" value="${uffData}" ${uffTutti?'disabled':''}><label style="display:flex;gap:6px;align-items:center;white-space:nowrap;font-weight:500"><input type="checkbox" id="ut" ${uffTutti?'checked':''}> Ultimi 7 giorni</label></div></div><div id="ul"><div class="empty">Carico…</div></div>`;
   $('#ud').onchange=e=>{uffData=e.target.value;uffOrdini(v)};$('#ut').onchange=e=>{uffTutti=e.target.checked;uffOrdini(v)};
   let q=sb.from('ordini').select('*').neq('stato','bozza');
   if(uffTutti){const da=new Date();da.setDate(da.getDate()-7);q=q.gte('creato_il',da.toISOString()).order('id',{ascending:false})}else q=q.eq('data',uffData).order('id');
-  const [{data:ord,error},{data:ut}]=await Promise.all([q,sb.from('utenti').select('id,nome,username,nome_stampa')]);
+  const [{data:ord,error},{data:ut}]=await Promise.all([q,sb.from('utenti').select('*')]); // tutti i campi: servono anche quelli Mexal per il CSV
   if(error){$('#ul').innerHTML='<div class="empty">Errore: '+esc(error.message)+'</div>';return}
   const U={};(ut||[]).forEach(u=>U[u.id]=u);
   if(!ord.length){$('#ul').innerHTML='<div class="empty">'+(uffTutti?'Nessun ordine negli ultimi 7 giorni.':'Nessun ordine per questo giorno.')+'</div>';return}
   $('#ul').innerHTML=`<div class="list">${ord.map(o=>{const u=U[o.utente_id]||{};return `<button class="oi" data-o="${o.id}"><div class="n"><b>N. ${NUM(o)} · ${esc((u.nome_stampa||u.nome||'?'))}</b><small>${(o.righe||[]).length+(o.extra||[]).length} righe · ${uffTutti?'carico del '+dataIt(o.data)+' · inviato '+new Date(o.inviato_il||o.creato_il).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'}):new Date(o.inviato_il||o.creato_il).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}${o.quando?' · <b style="color:var(--accent-txt)">carico '+esc(o.quando).toLowerCase()+'</b>':''}${o.note?' · con note':''}${o.versione>1?' · <b style="color:var(--accent-txt)">modificato '+oraIt(o.modificato_il)+(o.versione>2?' ('+o.versione+'ª versione)':'')+'</b>':''}${'mail_il' in o&&!o.mail_il?' · <b style="color:var(--accent-txt)">mail non arrivata</b>':''}</small></div>${pillStato(o)}</button><div id="uo${o.id}" hidden style="padding:0 12px 12px"></div>`}).join('')}</div>`;
   $('#ul').querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const o=ord.find(x=>x.id==b.dataset.o),u=U[o.utente_id]||{};const d=$('#uo'+o.id);d.hidden=!d.hidden;if(d.hidden)return;
-    d.innerHTML=dettaglioHtml(o)+`<div class="btns"><button class="btn main" data-pdf>Scarica PDF</button><button class="btn" data-op>Apri PDF</button><button class="btn" data-mail>Rinvia mail</button>${['in_lavorazione','caricato','annullato'].map(s=>`<button class="btn" data-s="${s}">${STATI[s]}</button>`).join('')}</div>`;
-    d.querySelector('[data-pdf]').onclick=()=>scaricaPdf(o,u);d.querySelector('[data-op]').onclick=()=>apriPdf(o,u);
+    d.innerHTML=dettaglioHtml(o)+`<div class="btns"><button class="btn main" data-pdf>Scarica PDF</button><button class="btn" data-op>Apri PDF</button><button class="btn" data-mail>Rinvia mail</button>${u.mexal_agente?'<button class="btn" data-csv>CSV Mexal</button>':''}${['in_lavorazione','caricato','annullato'].map(s=>`<button class="btn" data-s="${s}">${STATI[s]}</button>`).join('')}</div>`;
+    d.querySelector('[data-pdf]').onclick=()=>scaricaPdf(o,u);d.querySelector('[data-op]').onclick=()=>apriPdf(o,u);if(d.querySelector('[data-csv]'))d.querySelector('[data-csv]').onclick=()=>scaricaCsv(o,u);
     d.querySelector('[data-mail]').onclick=async e=>{const b=e.target;b.disabled=true;b.textContent='Invio…';const r=await inviaMail(o,u);b.textContent=r===true?'Mail inviata':'Errore';if(r!==true)alert('Mail non inviata: '+r);b.disabled=false};
     d.querySelectorAll('[data-s]').forEach(x=>x.onclick=async()=>{const {error}=await sb.from('ordini').update({stato:x.dataset.s}).eq('id',o.id);if(error)alert(error.message);else uffOrdini(v)})});
 }
@@ -2118,8 +2177,8 @@ async function uffUtenti(v){
     const conOrdini=new Set((oo||[]).map(o=>o.utente_id));
     const last={};(ac||[]).forEach(a=>{if(!last[a.utente_id])last[a.utente_id]=a.il});
     $('#ulist').innerHTML=`<div class="list">${(us||[]).map(u=>`<div class="oi" style="flex-wrap:wrap"><div class="n"><b>${esc(u.nome_stampa||u.nome)}</b><small>${esc(u.username)} · ${esc(u.ruolo)}${u.cambio_password?' · password provvisoria':''} · ultimo accesso: ${last[u.id]?new Date(last[u.id]).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'}):'mai'}</small></div>
-      <div class="upills"><span class="pill ${u.attivo?'caricato':'off'}">${u.attivo?'Attivo':'Disattivato'}</span>${u.magazzino?'<span class="pill caricato" >Magazzino</span>':''}${u.cataloghi?'<span class="pill caricato" >Catalogo</span>':''}${u.tema?`<span class="pill ${nvRestano(u)<10?'off':'caricato'}">${esc(u.icona||'💬')} ${esc(u.tema)} · ${nvRestano(u)} di ${(u.frasi||[]).length} da vedere</span>`:''}</div>
-      ${u.id===ME.id?`<div class="btns" style="width:100%;margin-top:6px"><button class="btn" data-nv="${u.id}">Nuvoletta curiosità</button></div><div id="ue${u.id}" style="width:100%"></div>`:''}${u.id===ME.id?'':`<div class="btns" style="width:100%;margin-top:6px"><button class="btn" data-nv="${u.id}">Nuvoletta curiosità</button><button class="btn" data-r="${u.id}" data-un="${esc(u.username)}">Reimposta password</button><button class="btn" data-e="${u.id}">Nome in stampa</button><button class="btn" data-a="${u.id}" data-on="${u.attivo?0:1}">${u.attivo?'Disattiva':'Riattiva'}</button><button class="btn" data-mg="${u.id}" data-on="${u.magazzino?0:1}">${u.magazzino?'Togli magazzino':'Abilita magazzino'}</button><button class="btn" data-ct="${u.id}" data-on="${u.cataloghi?0:1}">${u.cataloghi?'Togli catalogo cliente':'Abilita catalogo cliente'}</button>${conOrdini.has(u.id)||u.attivo?'':`<button class="btn del" data-del="${u.id}" data-un="${esc(u.username)}">Elimina account</button>`}</div><div id="ue${u.id}" style="width:100%"></div>`}</div>`).join('')}</div>`;
+      <div class="upills"><span class="pill ${u.attivo?'caricato':'off'}">${u.attivo?'Attivo':'Disattivato'}</span>${u.magazzino?'<span class="pill caricato" >Magazzino</span>':''}${u.cataloghi?'<span class="pill caricato" >Catalogo</span>':''}${u.mexal_agente?`<span class="pill" style="background:#7b2cbf;color:#fff">Mexal ${esc(u.mexal_agente)} · mag. ${esc(u.mexal_magazzino??'?')}${u.carico_raggruppato?' · raggruppato':''}</span>`:''}${u.tema?`<span class="pill ${nvRestano(u)<10?'off':'caricato'}">${esc(u.icona||'💬')} ${esc(u.tema)} · ${nvRestano(u)} di ${(u.frasi||[]).length} da vedere</span>`:''}</div>
+      ${u.id===ME.id?`<div class="btns" style="width:100%;margin-top:6px"><button class="btn" data-nv="${u.id}">Nuvoletta curiosità</button></div><div id="ue${u.id}" style="width:100%"></div>`:''}${u.id===ME.id?'':`<div class="btns" style="width:100%;margin-top:6px"><button class="btn" data-nv="${u.id}">Nuvoletta curiosità</button><button class="btn" data-r="${u.id}" data-un="${esc(u.username)}">Reimposta password</button><button class="btn" data-e="${u.id}">Nome in stampa</button><button class="btn" data-a="${u.id}" data-on="${u.attivo?0:1}">${u.attivo?'Disattiva':'Riattiva'}</button><button class="btn" data-mg="${u.id}" data-on="${u.magazzino?0:1}">${u.magazzino?'Togli magazzino':'Abilita magazzino'}</button><button class="btn" data-ct="${u.id}" data-on="${u.cataloghi?0:1}">${u.cataloghi?'Togli catalogo cliente':'Abilita catalogo cliente'}</button>${u.ruolo==='agente'?`<button class="btn" data-mx="${u.id}">Mexal</button>`:''}${conOrdini.has(u.id)||u.attivo?'':`<button class="btn del" data-del="${u.id}" data-un="${esc(u.username)}">Elimina account</button>`}</div><div id="ue${u.id}" style="width:100%"></div>`}</div>`).join('')}</div>`;
     $('#ulist').querySelectorAll('[data-r]').forEach(b=>b.onclick=async()=>{if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Conferma reimposta';return}
       try{const r=await fn({azione:'reimposta',id:b.dataset.r});mostraPassword($('#pwbox'),'Password reimpostata',b.dataset.un,r.password);$('#pwbox').scrollIntoView({behavior:'smooth'});lista()}catch(err){alert(err.message)}});
     $('#ulist').querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{try{await fn({azione:'stato',id:b.dataset.a,attivo:b.dataset.on==='1'});lista()}catch(err){alert(err.message)}});
@@ -2134,6 +2193,7 @@ async function uffUtenti(v){
     $('#ulist').querySelectorAll('[data-ct]').forEach(b=>b.onclick=async()=>{const {error}=await sb.from('utenti').update({cataloghi:b.dataset.on==='1'}).eq('id',b.dataset.ct);if(error)alert(error.message.includes('cataloghi')?'Prima esegui il file SQL 20 del catalogo cliente.':error.message);else lista()});
     $('#ulist').querySelectorAll('[data-mg]').forEach(b=>b.onclick=async()=>{const {error}=await sb.from('utenti').update({magazzino:b.dataset.on==='1'}).eq('id',b.dataset.mg);if(error)alert(error.message.includes('magazzino')?'Prima esegui il file SQL 15 del magazzino.':error.message);else lista()});
     $('#ulist').querySelectorAll('[data-nv]').forEach(b=>b.onclick=()=>nvEditor(us.find(x=>x.id===b.dataset.nv),lista));
+    $('#ulist').querySelectorAll('[data-mx]').forEach(b=>b.onclick=()=>mxEditor(us.find(x=>x.id===b.dataset.mx),lista));
     $('#ulist').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{const u=us.find(x=>x.id===b.dataset.e);const box=$('#ue'+u.id);
       box.innerHTML=`<div class="mrow" style="margin-top:8px"><input id="es${u.id}" value="${esc(u.nome_stampa)}" style="flex:1;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--surface)"><button class="btn main" id="esb${u.id}">Salva</button></div>`;
       $('#esb'+u.id).onclick=async()=>{const {error}=await sb.from('utenti').update({nome_stampa:$('#es'+u.id).value.trim().toUpperCase()}).eq('id',u.id);if(error)alert(error.message);else lista()}});
@@ -2142,6 +2202,72 @@ async function uffUtenti(v){
 }
 
 
+
+// dati Mexal di un agente: codice agente, magazzino, cartella, carico raggruppato (servono al CSV del carico)
+function mxEditor(u,dopo){const box=$('#ue'+u.id);if(!box)return;
+  box.innerHTML=`<div class="card" style="margin-top:8px;width:100%"><h3 style="margin-top:0">Mexal di ${esc(u.nome_stampa||u.nome)}</h3>
+   <p class="note" style="margin:0 0 8px">Con il codice agente, a ogni ordine arriva in ufficio anche il file CSV per caricare la merce nel suo magazzino Mexal. Senza codice, niente CSV.</p>
+   <div class="grid2"><div class="field"><label for="mxa${u.id}">Codice agente Mexal</label><input id="mxa${u.id}" value="${esc(u.mexal_agente||'')}" placeholder="401.00000" inputmode="decimal" autocomplete="off"></div>
+   <div class="field"><label for="mxm${u.id}">Magazzino Mexal</label><input id="mxm${u.id}" value="${esc(u.mexal_magazzino??'')}" placeholder="es. 5" inputmode="numeric"></div>
+   <div class="field"><label for="mxc${u.id}">Cartella</label><input id="mxc${u.id}" value="${esc(u.mexal_cartella||'')}" placeholder="es. ag09" autocapitalize="none" autocomplete="off"></div>
+   <div class="field"><label style="display:flex;gap:8px;align-items:center;margin-top:28px;font-weight:600"><input type="checkbox" id="mxr${u.id}" ${u.carico_raggruppato?'checked':''} style="width:22px;height:22px"> Carico raggruppato per famiglia</label></div></div>
+   <p class="note" style="margin:0 0 10px">Raggruppato: gli articoli con un codice raggruppato (Ufficio, Codici Mexal) vanno in una riga sola con quel codice, i gusti nella nota. Va acceso solo per chi scarica con i codici di famiglia nell'app Mexal.</p>
+   <div class="btns"><button class="btn main" id="mxs${u.id}">Salva</button><button class="btn" id="mxx${u.id}">Annulla</button></div><div class="msg err" id="mxe${u.id}"></div></div>`;
+  $('#mxx'+u.id).onclick=()=>{box.innerHTML=''};
+  $('#mxs'+u.id).onclick=async()=>{const a=$('#mxa'+u.id).value.trim(),m=$('#mxm'+u.id).value.trim(),c=$('#mxc'+u.id).value.trim(),err=$('#mxe'+u.id);err.textContent='';
+    if(a&&!/^\d{3}\.\d{5}$/.test(a)&&a.toUpperCase()!=='PROVA'){err.textContent='Codice agente non valido: deve essere come 401.01655.';return}
+    if(m&&!/^\d{1,4}$/.test(m)){err.textContent='Magazzino non valido: scrivi solo il numero.';return}
+    if(a&&!m){err.textContent='Con il codice agente serve anche il numero del magazzino.';return}
+    const {error}=await sb.from('utenti').update({mexal_agente:a||null,mexal_magazzino:m?+m:null,mexal_cartella:c||null,carico_raggruppato:$('#mxr'+u.id).checked}).eq('id',u.id);
+    if(error){err.textContent=/mexal|raggruppato/i.test(error.message)?'Il database non ha ancora i campi Mexal: va applicata la modifica del database.':error.message;return}
+    log('mexal_account',u.username+': '+(a||'tolto'));dopo()}}
+
+/* ================= CODICI MEXAL (ufficio) ================= */
+// Per ogni articolo il "codice raggruppato" con cui caricarlo agli agenti che scaricano per famiglia (es. tutte le vaschette Lt. 6,5 = 0722).
+// Vuoto = sempre separato. Il prezzo serve solo al controllo: nello stesso codice raggruppato i prezzi devono essere uguali.
+let mxQ='',mxF='',mxSolo=false;
+async function uffMexal(v){
+  v.innerHTML='<div class="empty">Carico i codici…</div>';
+  try{await Promise.all([ccCarica(),PRZ?null:przCarica()])}catch(e){v.innerHTML='<div class="empty">Non riesco a caricare: '+esc(e.message||e)+(/codici_carico/.test(String(e.message))?'<br>Va applicata la modifica del database.':'')+'</div>';return}
+  const fams=S.map((n,i)=>[String(i),n]).concat(PD.length?[['dol',DOLN]]:[]);
+  v.innerHTML=`<p class="note" style="margin:0 0 6px">Codice raggruppato: il codice con cui l'articolo va caricato agli agenti con <b>carico raggruppato</b> (Account, Mexal). Vuoto = sempre separato. Per dare lo stesso codice a tutti i gusti usa <b>Applica a tutta la sezione</b>. Si salva da solo quando esci dalla casella.</p>
+   <div id="mx-avv"></div>
+   <div class="pz-top"><input id="mx-q" type="search" placeholder="Cerca per nome o codice" value="${esc(mxQ)}" autocomplete="off"><select id="mx-f"><option value="">Tutte le famiglie</option>${fams.map(([i,n])=>`<option value="${i}" ${mxF===i?'selected':''}>${esc(n)}</option>`).join('')}</select></div>
+   <label style="display:flex;gap:8px;align-items:center;margin:0 0 6px;font-weight:600"><input type="checkbox" id="mx-s" ${mxSolo?'checked':''} style="width:20px;height:20px"> Solo raggruppati</label>
+   <div id="mx-l"></div>`;
+  const prz=cod=>{const r=cod&&PRZ?PRZ[cod]:null;return r?+r.prezzo:null};
+  // controllo: codici raggruppati con prezzi di listino diversi
+  const avvisi=()=>{const G={};Object.entries(CCAR).forEach(([cod,g])=>{(G[g]=G[g]||[]).push(cod)});const nomi={};P.concat(PD).forEach(p=>p[6].forEach((va,vi)=>{if(va[2])nomi[va[2]]=p[2]+(csvEt(p,vi)?' · '+csvEt(p,vi):'')}));
+    const out=[];Object.entries(G).forEach(([g,cods])=>{const pr=[...new Set(cods.map(prz).filter(x=>x!=null))];if(pr.length>1){const per={};cods.forEach(c=>{const x=prz(c);if(x!=null)(per[x]=per[x]||[]).push(nomi[c]||c)});
+      out.push(`<li><b>${esc(g)}</b>: prezzi diversi (${pr.sort((a,b)=>a-b).map(euro).join(' e ')}). ${Object.entries(per).map(([x,l])=>`${euro(+x)}: ${esc(l.slice(0,4).join(', '))}${l.length>4?' e altri '+(l.length-4):''}`).join(' · ')}</li>`)}});
+    $('#mx-avv').innerHTML=out.length?`<div class="mx-avv"><b>Attenzione, controlla questi codici raggruppati:</b><ul style="margin:6px 0 0;padding-left:18px">${out.join('')}</ul></div>`:''};
+  const salva=async(cods,g)=>{g=(g||'').trim();if(g&&!/^[A-Za-z0-9._-]{1,20}$/.test(g)){alert('Codice raggruppato non valido: solo lettere e numeri, senza spazi.');return false}
+    const res=g?await sb.from('codici_carico').upsert(cods.map(c=>({codice:c,carico:g,aggiornato_il:new Date().toISOString()})),{onConflict:'codice'}):await sb.from('codici_carico').delete().in('codice',cods);
+    if(res.error){alert('Non riesco a salvare: '+res.error.message);return false}
+    cods.forEach(c=>{if(g)CCAR[c]=g;else delete CCAR[c]});log('codici_mexal',cods.length+' articoli → '+(g||'separati'));avvisi();return true};
+  const disegna=()=>{const w=tok(mxQ),cq=mxQ.trim().toLowerCase();let h='';
+    fams.forEach(([fi,fn])=>{if(mxF!==''&&fi!==mxF)return;const L=fi==='dol'?PD:P.filter(p=>String(p[1])===fi);const gr=[],gk={};
+      L.forEach(p=>{const t=tok(p[2]+' '+p[7]+' '+fn).join(' ');p[6].forEach((va,vi)=>{const cod=va[2];
+        if(mxQ.trim()&&!(w.length&&w.every(x=>t.includes(x)))&&!(cod&&cod.toLowerCase().includes(cq)))return;
+        if(mxSolo&&!(cod&&CCAR[cod]))return;
+        const k=(p[7]||fn)+'|'+csvEt(p,vi);if(!gk[k]){gk[k]={tit:(p[7]||fn)+(csvEt(p,vi)?' · '+csvEt(p,vi):''),r:[]};gr.push(gk[k])}gk[k].r.push([p,vi,cod])})});
+      if(!gr.length)return;
+      h+=`<div class="pz-fam">${esc(fn)}</div><div class="pz-box">`+gr.map((g,gi)=>{const cods=g.r.map(x=>x[2]).filter(Boolean),gs=[...new Set(cods.map(c=>CCAR[c]).filter(Boolean))];
+        return `<div class="mx-g" data-g="${esc(fi+'#'+gi)}"><b>${esc(g.tit)} <small style="font-weight:400;color:var(--muted)">(${g.r.length}${cods.length<g.r.length?', '+(g.r.length-cods.length)+' senza codice':''})</small></b>${cods.length?`<input placeholder="codice" value="${esc(gs.length===1?gs[0]:'')}" aria-label="Codice raggruppato per tutta la sezione"><button class="btn sm" data-app>Applica a tutta la sezione</button>${gs.length?'<button class="btn sm" data-tog>Togli a tutti</button>':''}`:''}</div>`+
+          g.r.map(([p,vi,cod])=>{const pr=prz(cod),cc=cod?CCAR[cod]||'':'';return `<div class="mx-r${cc?' on':''}"><div class="n">${esc(p[2])}${csvEt(p,vi)?`<small>${esc(csvEt(p,vi))}</small>`:''}<small>${cod?'cod. <b style="color:var(--ink)">'+esc(cod)+'</b>':'senza codice, non raggruppabile'}${pr!=null?' · '+euro(pr):''}</small></div><div class="k"><input ${cod?`data-c="${esc(cod)}"`:'disabled'} value="${esc(cc)}" placeholder="${cod?'separato':''}" aria-label="Codice raggruppato"><i></i></div></div>`}).join('')}).join('')+'</div>';
+      gr.forEach((g,gi)=>{g.fi=fi;g.gi=gi});disegna.G=(disegna.G||[]).concat(gr)});
+    $('#mx-l').innerHTML=h||'<div class="empty">Nessun articolo trovato.</div>';
+    $('#mx-l').querySelectorAll('input[data-c]').forEach(x=>x.onchange=async()=>{const ok=await salva([x.dataset.c],x.value);const i=x.nextElementSibling;
+      if(ok){x.closest('.mx-r').classList.toggle('on',!!x.value.trim());i.textContent='✓';setTimeout(()=>{i.textContent=''},1500)}else x.value=CCAR[x.dataset.c]||''});
+    const G=disegna.G;disegna.G=null;
+    $('#mx-l').querySelectorAll('.mx-g').forEach(el=>{const [fi,gi]=el.dataset.g.split('#'),g=G.find(x=>x.fi===fi&&String(x.gi)===gi);if(!g)return;const cods=[...new Set(g.r.map(x=>x[2]).filter(Boolean))];
+      const app=el.querySelector('[data-app]'),tg=el.querySelector('[data-tog]');
+      if(app)app.onclick=async()=>{const val=el.querySelector('input').value.trim();if(!val)return alert('Scrivi prima il codice raggruppato.');
+        if(!(await mChiedi({t:'Dare il codice '+val+' a tutta la sezione?',s:g.tit+': '+cods.length+' articoli con codice.',ok:'Sì, applica'})))return;if(await salva(cods,val))disegna()};
+      if(tg)tg.onclick=async()=>{if(!(await mChiedi({t:'Togliere il codice raggruppato a tutta la sezione?',s:g.tit+': gli articoli tornano separati.',ok:'Sì, togli'})))return;if(await salva(cods,''))disegna()}})};
+  avvisi();disegna();
+  $('#mx-q').oninput=e=>{mxQ=e.target.value;disegna()};$('#mx-f').onchange=e=>{mxF=e.target.value;disegna();window.scrollTo(0,0)};$('#mx-s').onchange=e=>{mxSolo=e.target.checked;disegna()};
+}
 
 /* ================= CATALOGO (ufficio) ================= */
 let catFam=null;
