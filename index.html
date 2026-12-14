@@ -1702,7 +1702,7 @@ function quandoScelte(){const gg=n=>{const d=new Date();d.setDate(d.getDate()+n)
 function confermaInvio(){
   const c=$('#conf');if(!c)return;const QS=quandoScelte();
   let sc=st.quando?(QS.includes(st.quando)?st.quando:'*'):null; // null = non ha ancora scelto
-  c.innerHTML=`<div class="card confinvio"><h3>${st.mod?'Inviare la modifica dell\'ordine N. '+st.mod.numero+'?':'Inviare l\'ordine?'}</h3><p style="margin:0 0 10px;color:var(--muted)">Carico del ${dataIt(st.data)} · ${$('#tot').textContent}. ${st.mod?'L\'ufficio riceverà una nuova mail con le differenze.':'Potrai modificarlo entro un\'ora dall\'invio, finché l\'ufficio non lo mette in preparazione.'}</p>
+  c.innerHTML=`<div class="card confinvio"><h3>${st.mod?'Inviare la modifica dell\'ordine N. '+st.mod.numero+'?':'Inviare l\'ordine?'}</h3><p style="margin:0 0 10px;color:var(--muted)">Carico del ${dataIt(st.data)} · ${$('#tot').textContent}. ${st.mod?'L\'ufficio riceverà una nuova mail con le differenze.':'Potrai modificarlo entro 30 minuti dall\'invio, finché l\'ufficio non lo mette in preparazione.'}</p>
    <div class="qbox qconf"><label>Quando carichi?</label><div class="chips elenco">${QS.map(q=>`<button type="button" data-qc="${esc(q)}">${esc(q)}</button>`).join('')}<button type="button" data-qc="*">Altro</button><button type="button" data-qc="">Lascio vuoto</button></div>
      <div class="qalt" hidden><input id="qaltro" placeholder="Scrivi quando carichi, es. giovedì mattina" value="${esc(sc==='*'?st.quando:'')}" maxlength="40"></div>
      <p class="qobb" id="qobb">Scegli una voce per poter inviare.</p></div>
@@ -1758,9 +1758,9 @@ async function dopoInvio(data,righe,m,doppio){
   view='ord';nav();document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v==='ord'));
   await render();
   const v=$('#view');const ok=document.createElement('div');ok.className='card';ok.style.borderColor=esitoMail===true?'var(--ok)':'#c8102e';
-  ok.innerHTML=`${esitoMail===true?`<h3 style="color:var(--ok)">Ordine N. ${NUM(data)} inviato</h3>`:`<h3 style="color:#c8102e">Ordine N. ${NUM(data)} NON inviato all'ufficio</h3>`}<p style="margin:0 0 10px;color:var(--muted)">${esitoMail===true?'L\'ufficio lo ha ricevuto. Puoi modificarlo entro un\'ora da I miei ordini, finché l\'ufficio non lo mette in preparazione.':'<b style="color:var(--accent-txt)">Attenzione: la mail all\'ufficio non è partita.</b> L\'ordine è salvato nel portale ma l\'ufficio non lo ha ricevuto: premi <b>Riprova a inviare la mail</b>.'}</p>${esitoMail===true?'':'<button class="btn main riprova" id="ok-rm">↻ Riprova a inviare la mail all\'ufficio</button>'}<div class="btns"><button class="btn" id="ok-op">Apri PDF</button><button class="btn${esitoMail===true?' main':''}" id="ok-sh">Condividi PDF</button><button class="btn" id="ok-dl">Scarica PDF</button></div>${esitoMail===true?'':WA_BLOCCO('id="ok-sh2"','id="ok-wa"')}`;v.prepend(ok);
+  ok.innerHTML=`${esitoMail===true?`<h3 style="color:var(--ok)">Ordine N. ${NUM(data)} inviato</h3>`:`<h3 style="color:#c8102e">Ordine N. ${NUM(data)} NON inviato all'ufficio</h3>`}<p style="margin:0 0 10px;color:var(--muted)">${esitoMail===true?'L\'ufficio lo ha ricevuto. Puoi modificarlo entro 30 minuti da I miei ordini, finché l\'ufficio non lo mette in preparazione.':'<b style="color:var(--accent-txt)">Attenzione: la mail all\'ufficio non è partita.</b> L\'ordine è salvato nel portale ma l\'ufficio non lo ha ricevuto: premi <b>Riprova a inviare la mail</b>.'}</p>${esitoMail===true?'':'<button class="btn main riprova" id="ok-rm">↻ Riprova a inviare la mail all\'ufficio</button>'}<div class="btns"><button class="btn" id="ok-op">Apri PDF</button><button class="btn${esitoMail===true?' main':''}" id="ok-sh">Condividi PDF</button><button class="btn" id="ok-dl">Scarica PDF</button></div>${esitoMail===true?'':WA_BLOCCO('id="ok-sh2"','id="ok-wa"')}`;v.prepend(ok);
   preparaPdf(ordInviato,ME).catch(()=>{});
-  const cardMailOk=()=>{nuvoletta(ok);ordInviato.mail_il=ordInviato.mail_il||new Date().toISOString();const b=$('#ok-rm');if(b){b.disabled=true;b.textContent='✓ Mail inviata all\'ufficio'}const wb=ok.querySelector('.wablocco');if(wb)wb.remove();ok.style.borderColor='var(--ok)';ok.querySelector('h3').style.color='var(--ok)';ok.querySelector('h3').textContent='Ordine N. '+NUM(data)+' inviato';ok.querySelector('p').innerHTML='L\'ufficio lo ha ricevuto. Puoi modificarlo entro un\'ora da I miei ordini, finché l\'ufficio non lo mette in preparazione.'};
+  const cardMailOk=()=>{nuvoletta(ok);ordInviato.mail_il=ordInviato.mail_il||new Date().toISOString();const b=$('#ok-rm');if(b){b.disabled=true;b.textContent='✓ Mail inviata all\'ufficio'}const wb=ok.querySelector('.wablocco');if(wb)wb.remove();ok.style.borderColor='var(--ok)';ok.querySelector('h3').style.color='var(--ok)';ok.querySelector('h3').textContent='Ordine N. '+NUM(data)+' inviato';ok.querySelector('p').innerHTML='L\'ufficio lo ha ricevuto. Puoi modificarlo entro 30 minuti da I miei ordini, finché l\'ufficio non lo mette in preparazione.'};
   if($('#ok-rm'))$('#ok-rm').onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='Invio…';const r=await inviaMail(ordInviato);if(r===true){cardMailOk()}else{b.disabled=false;b.textContent='↻ Riprova di nuovo';const wb=ok.querySelector('.wablocco');if(wb){wb.hidden=false;wb.querySelector('.wamsg').textContent='La mail non è partita neanche ora ('+r+').'}}};
   if($('#ok-sh2'))$('#ok-sh2').onclick=e=>condividiEChiedi(ordInviato,e.currentTarget,null,fattoOk);
   const fattoOk=()=>{nuvoletta(ok);ok.style.borderColor='var(--ok)';ok.querySelector('h3').style.color='var(--ok)';ok.querySelector('h3').textContent='Ordine N. '+NUM(data)+' inviato su WhatsApp';ok.querySelector('p').textContent='Segnato come inviato tramite WhatsApp.';const x=$('#ok-rm');if(x)x.remove();const wb=ok.querySelector('.wablocco');if(wb)wb.remove()};
@@ -1996,7 +1996,7 @@ const CSV_COL=['riferimento','numero_ordine','versione','data','codice_agente','
 const CSV_SEP=';';
 let CCAR=null; // codici di carico raggruppati: {codice articolo: codice raggruppato}
 async function ccCarica(){const r=await csTabella('codici_carico','codice');CCAR={};r.forEach(x=>{if(x.carico&&String(x.carico).trim())CCAR[x.codice]=String(x.carico).trim()});return CCAR}
-const csvCampo=x=>{x=x==null?'':String(x);return x.includes(CSV_SEP)||/["\r\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x};
+const csvCampo=x=>{x=x==null?'':String(x).replace(/[\r\n\t]+/g,' ').trim();return x.includes(CSV_SEP)||/["\r\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x};
 const csvUm=u=>u==='pz'?'PZ':u==='st'?'STR':u==='pl'?'PLT':'CT';
 const csvFam=p=>p[1]==='dol'?DOLN:(S[p[1]]||'');
 const csvEt=(p,vi)=>p[6].length>1&&p[6][vi]?p[6][vi][0]:'';
@@ -2010,27 +2010,30 @@ function csvRighe(o,utente,cc){
   const R=[],grp={},rag=!!utente.carico_raggruppato,add=x=>R.push({...base,...x});
   (o.righe||[]).forEach(r=>{const p=byId[r.p];
     if(!p){add({codice_articolo:'',descrizione:'prodotto non più a catalogo',quantita:r.q,um:csvUm(r.u),nota:'SENZA CODICE: prodotto non più a catalogo'});return}
-    const v=p[6][r.v]||p[6][0]||[],cod=v[2]||'',desc=csvDesc(p,r.v),nota=[];let q=r.q,um='CT';
+    if(!p[6][r.v]){add({codice_articolo:'',descrizione:p[2],quantita:+r.q||0,um:csvUm(r.u),nota:'SENZA CODICE: formato non più a catalogo'});return}
+    const v=p[6][r.v],cod=v[2]||'',desc=csvDesc(p,r.v),nota=[];let q=+r.q||0,um='CT',da='';
     if(r.u==='pz'){um='PZ';nota.push('ORDINATO A PEZZI, NON CONVERTITO')}
-    else if(r.u==='st'||r.u==='pl'){if(r.ct){q=r.ct;nota.push('ordinati '+r.q+' '+UM[r.u][r.q==1?1:2])}else{um=csvUm(r.u);nota.push('NON CONVERTITO IN CARTONI')}}
+    else if(r.u==='st'||r.u==='pl'){if(+r.ct){q=+r.ct;da='ordinati '+r.q+' '+UM[r.u][r.q==1?1:2];nota.push(da)}else{um=csvUm(r.u);nota.push('NON CONVERTITO IN CARTONI')}}
     if(p[1]==='dol')nota.push('linea dolciaria');
     if(r.d){add({codice_articolo:'',descrizione:r.d,quantita:q,um,nota:['SENZA CODICE: descrizione modificata (era: '+desc+(cod?', cod. '+cod:'')+')'].concat(nota).join(' · ')});return}
     if(!cod){add({codice_articolo:'',descrizione:desc,quantita:q,um,nota:['SENZA CODICE'].concat(nota).join(' · ')});return}
     const g=rag?cc[cod]:null;
     if(g&&um==='CT'){let x=grp[g];if(!x){x=grp[g]={...base,codice_articolo:g,descrizione:csvDescGr(p,r.v),quantita:0,um:'CT',_d:[],_n:[]};R.push(x)}
-      x.quantita+=q;x._d.push(p[2]+' '+q);nota.forEach(n=>{if(!x._n.includes(n))x._n.push(n)});return}
-    if(g){add({codice_articolo:g,descrizione:csvDescGr(p,r.v),quantita:q,um,nota:['raggruppato: '+p[2]].concat(nota).join(' · ')});return}
+      // nel dettaglio comanda il codice articolo: codice, gusto, cartoni
+      x.quantita+=q;x._d.push(cod+' '+p[2]+' '+q+(da?' ('+da+')':''));nota.forEach(n=>{if(n!==da&&!x._n.includes(n))x._n.push(n)});return}
+    if(g){add({codice_articolo:g,descrizione:csvDescGr(p,r.v),quantita:q,um,nota:['raggruppato: '+cod+' '+p[2]].concat(nota).join(' · ')});return}
     add({codice_articolo:cod,descrizione:desc,quantita:q,um,nota:nota.join(' · ')})});
   (o.extra||[]).forEach(e=>add({codice_articolo:'',descrizione:e.d,quantita:e.q,um:csvUm(e.u),nota:'SENZA CODICE: prodotto aggiunto'+(e.u==='pz'?' · ORDINATO A PEZZI, NON CONVERTITO':e.u==='st'||e.u==='pl'?' · NON CONVERTITO IN CARTONI':'')}));
   R.forEach(x=>{if(x._d){x.nota=x._d.join(' + ')+(x._n.length?' · '+x._n.join(' · '):'');delete x._d;delete x._n}});
   return R}
 // testo in codifica Windows (cp1252): i caratteri che non esistono diventano "?"
 const CP1252={0x20AC:0x80,0x201A:0x82,0x0192:0x83,0x201E:0x84,0x2026:0x85,0x2020:0x86,0x2021:0x87,0x02C6:0x88,0x2030:0x89,0x0160:0x8A,0x2039:0x8B,0x0152:0x8C,0x017D:0x8E,0x2018:0x91,0x2019:0x92,0x201C:0x93,0x201D:0x94,0x2022:0x95,0x2013:0x96,0x2014:0x97,0x02DC:0x98,0x2122:0x99,0x0161:0x9A,0x203A:0x9B,0x0153:0x9C,0x017E:0x9E,0x0178:0x9F};
-function cp1252(t){const out=[];for(const ch of t){const c=ch.codePointAt(0);out.push(c<128||(c>=0xA0&&c<256)?c:(CP1252[c]||0x3F))}return new Uint8Array(out)}
+function cp1252(t){const out=[];for(const ch of t.normalize('NFC')){const c=ch.codePointAt(0);out.push(c<128||(c>=0xA0&&c<256)?c:(CP1252[c]||0x3F))}return new Uint8Array(out)}
 // il file CSV di un ordine (null se l'account non ha il codice agente Mexal)
 async function csvMexal(o,utente){if(!utente||!utente.mexal_agente)return null;
   let cc={};try{cc=await ccCarica()}catch(e){if(utente.carico_raggruppato)throw new Error('codici raggruppati non letti: '+(e.message||e))} // senza i codici raggruppati il file per un agente "raggruppato" sarebbe sbagliato
-  const R=csvRighe(o,utente,cc),txt=[CSV_COL.join(CSV_SEP)].concat(R.map(x=>CSV_COL.map(c=>csvCampo(x[c])).join(CSV_SEP))).join('\r\n')+'\r\n';
+  const R=csvRighe(o,utente,cc);if(!R.length)return null; // ordine senza righe: nessun file
+  const txt=[CSV_COL.join(CSV_SEP)].concat(R.map(x=>CSV_COL.map(c=>csvCampo(x[c])).join(CSV_SEP))).join('\r\n')+'\r\n';
   return {nome:nomePdf(o,utente).replace(/\.pdf$/,(o.versione>1?'_v'+o.versione:'')+'.csv'),bytes:cp1252(txt),righe:R}}
 async function scaricaCsv(o,utente){try{const c=await csvMexal(o,utente);if(!c)return alert('Questo account non ha il codice agente Mexal.');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c.bytes],{type:'text/csv;charset=windows-1252'}));a.download=c.nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
@@ -2241,26 +2244,31 @@ async function uffMexal(v){
     const out=[];Object.entries(G).forEach(([g,cods])=>{const pr=[...new Set(cods.map(prz).filter(x=>x!=null))];if(pr.length>1){const per={};cods.forEach(c=>{const x=prz(c);if(x!=null)(per[x]=per[x]||[]).push(nomi[c]||c)});
       out.push(`<li><b>${esc(g)}</b>: prezzi diversi (${pr.sort((a,b)=>a-b).map(euro).join(' e ')}). ${Object.entries(per).map(([x,l])=>`${euro(+x)}: ${esc(l.slice(0,4).join(', '))}${l.length>4?' e altri '+(l.length-4):''}`).join(' · ')}</li>`)}});
     $('#mx-avv').innerHTML=out.length?`<div class="mx-avv"><b>Attenzione, controlla questi codici raggruppati:</b><ul style="margin:6px 0 0;padding-left:18px">${out.join('')}</ul></div>`:''};
-  const salva=async(cods,g)=>{g=(g||'').trim();if(g&&!/^[A-Za-z0-9._-]{1,20}$/.test(g)){alert('Codice raggruppato non valido: solo lettere e numeri, senza spazi.');return false}
+  const salva=async(cods,g)=>{g=(g||'').trim().toUpperCase();if(g&&!/^[A-Za-z0-9._-]{1,20}$/.test(g)){alert('Codice raggruppato non valido: solo lettere e numeri, senza spazi.');return false}
     const res=g?await sb.from('codici_carico').upsert(cods.map(c=>({codice:c,carico:g,aggiornato_il:new Date().toISOString()})),{onConflict:'codice'}):await sb.from('codici_carico').delete().in('codice',cods);
     if(res.error){alert('Non riesco a salvare: '+res.error.message);return false}
     cods.forEach(c=>{if(g)CCAR[c]=g;else delete CCAR[c]});log('codici_mexal',cods.length+' articoli → '+(g||'separati'));avvisi();return true};
-  const disegna=()=>{const w=tok(mxQ),cq=mxQ.trim().toLowerCase();let h='';
+  const disegna=()=>{const w=tok(mxQ),cq=mxQ.trim().toLowerCase(),G=[];let h='';
     fams.forEach(([fi,fn])=>{if(mxF!==''&&fi!==mxF)return;const L=fi==='dol'?PD:P.filter(p=>String(p[1])===fi);const gr=[],gk={};
       L.forEach(p=>{const t=tok(p[2]+' '+p[7]+' '+fn).join(' ');p[6].forEach((va,vi)=>{const cod=va[2];
         if(mxQ.trim()&&!(w.length&&w.every(x=>t.includes(x)))&&!(cod&&cod.toLowerCase().includes(cq)))return;
         if(mxSolo&&!(cod&&CCAR[cod]))return;
         const k=(p[7]||fn)+'|'+csvEt(p,vi);if(!gk[k]){gk[k]={tit:(p[7]||fn)+(csvEt(p,vi)?' · '+csvEt(p,vi):''),r:[]};gr.push(gk[k])}gk[k].r.push([p,vi,cod])})});
+      // tutti i codici della sezione, anche quelli nascosti dalla ricerca o dal filtro: "Applica a tutta la sezione" vale davvero per tutti
+      L.forEach(p=>p[6].forEach((va,vi)=>{const g=gk[(p[7]||fn)+'|'+csvEt(p,vi)];if(g&&va[2])(g.tutti=g.tutti||new Set()).add(va[2])}));
       if(!gr.length)return;
-      h+=`<div class="pz-fam">${esc(fn)}</div><div class="pz-box">`+gr.map((g,gi)=>{const cods=g.r.map(x=>x[2]).filter(Boolean),gs=[...new Set(cods.map(c=>CCAR[c]).filter(Boolean))];
-        return `<div class="mx-g" data-g="${esc(fi+'#'+gi)}"><b>${esc(g.tit)} <small style="font-weight:400;color:var(--muted)">(${g.r.length}${cods.length<g.r.length?', '+(g.r.length-cods.length)+' senza codice':''})</small></b>${cods.length?`<input placeholder="codice" value="${esc(gs.length===1?gs[0]:'')}" aria-label="Codice raggruppato per tutta la sezione"><button class="btn sm" data-app>Applica a tutta la sezione</button>${gs.length?'<button class="btn sm" data-tog>Togli a tutti</button>':''}`:''}</div>`+
+      h+=`<div class="pz-fam">${esc(fn)}</div><div class="pz-box">`+gr.map((g,gi)=>{const cods=[...(g.tutti||[])],gs=[...new Set(cods.map(c=>CCAR[c]||''))];
+        return `<div class="mx-g" data-g="${esc(fi+'#'+gi)}"><b>${esc(g.tit)} <small style="font-weight:400;color:var(--muted)">(${cods.length} con codice${g.r.length<cods.length?', '+g.r.length+' mostrati':''})</small></b>${cods.length?`<input placeholder="codice" value="${esc(gs.length===1?gs[0]:'')}" aria-label="Codice raggruppato per tutta la sezione"><button class="btn sm" data-app>Applica a tutta la sezione</button><button class="btn sm" data-tog>Togli a tutti</button>`:''}</div>`+
           g.r.map(([p,vi,cod])=>{const pr=prz(cod),cc=cod?CCAR[cod]||'':'';return `<div class="mx-r${cc?' on':''}"><div class="n">${esc(p[2])}${csvEt(p,vi)?`<small>${esc(csvEt(p,vi))}</small>`:''}<small>${cod?'cod. <b style="color:var(--ink)">'+esc(cod)+'</b>':'senza codice, non raggruppabile'}${pr!=null?' · '+euro(pr):''}</small></div><div class="k"><input ${cod?`data-c="${esc(cod)}"`:'disabled'} value="${esc(cc)}" placeholder="${cod?'separato':''}" aria-label="Codice raggruppato"><i></i></div></div>`}).join('')}).join('')+'</div>';
-      gr.forEach((g,gi)=>{g.fi=fi;g.gi=gi});disegna.G=(disegna.G||[]).concat(gr)});
+      gr.forEach((g,gi)=>{g.fi=fi;g.gi=gi;G.push(g)})});
     $('#mx-l').innerHTML=h||'<div class="empty">Nessun articolo trovato.</div>';
     $('#mx-l').querySelectorAll('input[data-c]').forEach(x=>x.onchange=async()=>{const ok=await salva([x.dataset.c],x.value);const i=x.nextElementSibling;
-      if(ok){x.closest('.mx-r').classList.toggle('on',!!x.value.trim());i.textContent='✓';setTimeout(()=>{i.textContent=''},1500)}else x.value=CCAR[x.dataset.c]||''});
-    const G=disegna.G;disegna.G=null;
-    $('#mx-l').querySelectorAll('.mx-g').forEach(el=>{const [fi,gi]=el.dataset.g.split('#'),g=G.find(x=>x.fi===fi&&String(x.gi)===gi);if(!g)return;const cods=[...new Set(g.r.map(x=>x[2]).filter(Boolean))];
+      x.value=CCAR[x.dataset.c]||'';
+      if(ok){$('#mx-l').querySelectorAll('input[data-c]').forEach(y=>{if(y.dataset.c===x.dataset.c){y.value=x.value;y.closest('.mx-r').classList.toggle('on',!!x.value)}});i.textContent='✓';setTimeout(()=>{i.textContent=''},1500);
+        // aggiorno la casella in testa alla sezione: mostra il codice solo se e' uguale per tutti
+        let h=x.closest('.mx-r');while(h&&!h.classList.contains('mx-g'))h=h.previousElementSibling;
+        if(h){const [fi,gi]=h.dataset.g.split('#'),g=G.find(z=>z.fi===fi&&String(z.gi)===gi),hi=h.querySelector('input');if(g&&hi){const gs=[...new Set([...(g.tutti||[])].map(c=>CCAR[c]||''))];hi.value=gs.length===1?gs[0]:''}}}});
+    $('#mx-l').querySelectorAll('.mx-g').forEach(el=>{const [fi,gi]=el.dataset.g.split('#'),g=G.find(x=>x.fi===fi&&String(x.gi)===gi);if(!g)return;const cods=[...(g.tutti||[])];
       const app=el.querySelector('[data-app]'),tg=el.querySelector('[data-tog]');
       if(app)app.onclick=async()=>{const val=el.querySelector('input').value.trim();if(!val)return alert('Scrivi prima il codice raggruppato.');
         if(!(await mChiedi({t:'Dare il codice '+val+' a tutta la sezione?',s:g.tit+': '+cods.length+' articoli con codice.',ok:'Sì, applica'})))return;if(await salva(cods,val))disegna()};
