@@ -2001,7 +2001,9 @@ function nomePdf(o,utente){return `Carico_${NUM(o)}_${(utente.nome_stampa||utent
 /* ================= CSV PER MEXAL (carico del magazzino dell'agente) ================= */
 // Un file per ordine, solo per gli account con il codice agente Mexal. Niente prezzi. Il formato si cambia qui:
 // colonne (CSV_COL), separatore (CSV_SEP), testi delle note. Codifica Windows (cp1252), righe chiuse da CRLF, intestazione in prima riga.
-const CSV_COL=['riferimento','numero_ordine','versione','data','codice_agente','magazzino','cartella','codice_articolo','descrizione','quantita','um','nota'];
+const CSV_COL=['riferimento','numero_ordine','versione','data','codice_agente','magazzino','cartella','codice_articolo','descrizione','quantita','um','nota','codice_cliente'];
+// padroncino = cliente Mexal (201.xxxxx): il suo codice va in codice_cliente (documento di vendita), codice agente, magazzino e cartella restano vuoti
+const mxPadr=u=>!!u&&u.ruolo==='padroncino';
 const CSV_SEP=';';
 let CCAR=null; // codici di carico raggruppati: {codice articolo: codice raggruppato}
 async function ccCarica(){const r=await csTabella('codici_carico','codice');CCAR={};r.forEach(x=>{if(x.carico&&String(x.carico).trim())CCAR[x.codice]=String(x.carico).trim()});return CCAR}
@@ -2015,7 +2017,7 @@ const csvDesc=(p,vi)=>{const sz=p[7]&&p[7].toLowerCase()!==csvFam(p).toLowerCase
 const csvDescGr=(p,vi)=>((p[7]||csvFam(p))+(csvEt(p,vi)?' '+csvEt(p,vi):'')).replace(/\s+/g,' ').trim().slice(0,100);
 function csvRighe(o,utente,cc){
   const chi=(utente.nome_stampa||utente.nome||utente.username||'').toUpperCase(),[yy,mm,dd]=String(o.data).slice(0,10).split('-'),dt=`${dd}/${mm}/${yy}`,ver=o.versione||1;
-  const base={riferimento:`Ordine portale ${chi} n. ${NUM(o)} del ${dt}${ver>1?' (versione '+ver+')':''}`,numero_ordine:NUM(o),versione:ver,data:dt,codice_agente:utente.mexal_agente||'',magazzino:utente.mexal_magazzino??'',cartella:utente.mexal_cartella||''};
+  const base={riferimento:`Ordine portale ${chi} n. ${NUM(o)} del ${dt}${ver>1?' (versione '+ver+')':''}`,numero_ordine:NUM(o),versione:ver,data:dt,codice_agente:mxPadr(utente)?'':utente.mexal_agente||'',magazzino:mxPadr(utente)?'':utente.mexal_magazzino??'',cartella:mxPadr(utente)?'':utente.mexal_cartella||'',codice_cliente:mxPadr(utente)?utente.mexal_agente||'':''};
   const R=[],grp={},rag=!!utente.carico_raggruppato,add=x=>R.push({...base,...x});
   (o.righe||[]).forEach(r=>{const p=byId[r.p];
     if(!p){add({codice_articolo:'',descrizione:'prodotto non più a catalogo',quantita:r.q,um:csvUm(r.u),nota:'SENZA CODICE: prodotto non più a catalogo'});return}
@@ -2218,21 +2220,22 @@ async function uffUtenti(v){
 // dati Mexal di un agente: codice agente, magazzino, cartella, carico raggruppato (servono al CSV del carico)
 function mxEditor(u,dopo){const box=$('#ue'+u.id);if(!box)return;
   box.innerHTML=`<div class="card" style="margin-top:8px;width:100%"><h3 style="margin-top:0">Mexal di ${esc(u.nome_stampa||u.nome)}</h3>
-   <p class="note" style="margin:0 0 8px">Dati Mexal ${u.ruolo==='padroncino'?'del padroncino (il magazzino è facoltativo)':'dell\'agente'}. Con "Invia il CSV" acceso, a ogni ordine arriva in ufficio anche il file CSV per caricare la merce nel suo magazzino Mexal. Non c'entra con il magazzino del portale.</p>
-   <div class="grid2"><div class="field"><label for="mxa${u.id}">${u.ruolo==='padroncino'?'Codice Mexal del padroncino':'Codice agente Mexal'}</label><input id="mxa${u.id}" value="${esc(u.mexal_agente||'')}" placeholder="401.00000" inputmode="decimal" autocomplete="off"></div>
-   <div class="field"><label for="mxm${u.id}">Magazzino Mexal</label><input id="mxm${u.id}" value="${esc(u.mexal_magazzino??'')}" placeholder="es. 5" inputmode="numeric"></div>
-   <div class="field"><label for="mxc${u.id}">Cartella</label><input id="mxc${u.id}" value="${esc(u.mexal_cartella||'')}" placeholder="es. ag09" autocapitalize="none" autocomplete="off"></div>
+   <p class="note" style="margin:0 0 8px">${u.ruolo==='padroncino'?'Dati Mexal del padroncino, che in Mexal è un cliente. Con "Invia il CSV" acceso, a ogni ordine arriva in ufficio anche il file CSV con il suo codice cliente, per fare in Mexal il documento di vendita (DDT o fattura).':'Dati Mexal dell\'agente. Con "Invia il CSV" acceso, a ogni ordine arriva in ufficio anche il file CSV per caricare la merce nel suo magazzino Mexal.'} Non c'entra con il magazzino del portale.</p>
+   <div class="grid2"><div class="field"><label for="mxa${u.id}">${u.ruolo==='padroncino'?'Codice cliente Mexal':'Codice agente Mexal'}</label><input id="mxa${u.id}" value="${esc(u.mexal_agente||'')}" placeholder="${u.ruolo==='padroncino'?'201.00000':'401.00000'}" inputmode="decimal" autocomplete="off"></div>
+   <div class="field"${u.ruolo==='padroncino'?' hidden':''}><label for="mxm${u.id}">Magazzino Mexal</label><input id="mxm${u.id}" value="${esc(u.mexal_magazzino??'')}" placeholder="es. 5" inputmode="numeric"></div>
+   <div class="field"${u.ruolo==='padroncino'?' hidden':''}><label for="mxc${u.id}">Cartella</label><input id="mxc${u.id}" value="${esc(u.mexal_cartella||'')}" placeholder="es. ag09" autocapitalize="none" autocomplete="off"></div>
    <div class="field"><label style="display:flex;gap:8px;align-items:center;margin-top:28px;font-weight:600"><input type="checkbox" id="mxr${u.id}" ${u.carico_raggruppato?'checked':''} style="width:22px;height:22px"> Carico raggruppato per famiglia</label></div></div>
    <label style="display:flex;gap:8px;align-items:center;margin:0 0 8px;font-weight:700"><input type="checkbox" id="mxv${u.id}" ${u.csv_mexal?'checked':''} style="width:22px;height:22px"> Invia il CSV Mexal con gli ordini</label>
    <p class="note" style="margin:0 0 10px">Raggruppato: gli articoli con un codice raggruppato (Ufficio, Codici Mexal) vanno in una riga sola con quel codice, i gusti nella nota. Va acceso solo per chi scarica con i codici di famiglia nell'app Mexal.</p>
    <div class="btns"><button class="btn main" id="mxs${u.id}">Salva</button><button class="btn" id="mxx${u.id}">Annulla</button></div><div class="msg err" id="mxe${u.id}"></div></div>`;
   $('#mxx'+u.id).onclick=()=>{box.innerHTML=''};
   $('#mxs'+u.id).onclick=async()=>{const a=$('#mxa'+u.id).value.trim(),m=$('#mxm'+u.id).value.trim(),c=$('#mxc'+u.id).value.trim(),err=$('#mxe'+u.id);err.textContent='';
-    if(a&&!/^\d{3}\.\d{5}$/.test(a)&&a.toUpperCase()!=='PROVA'){err.textContent='Codice non valido: deve essere come 401.01655.';return}
+    if(u.ruolo==='padroncino'){if(a&&!/^201\.\d{5}$/.test(a)){err.textContent='Codice cliente non valido: deve essere come 201.00123.';return}}
+    else if(a&&!/^\d{3}\.\d{5}$/.test(a)&&a.toUpperCase()!=='PROVA'){err.textContent='Codice non valido: deve essere come 401.01655.';return}
     if(m&&!/^\d{1,4}$/.test(m)){err.textContent='Magazzino non valido: scrivi solo il numero.';return}
     if(a&&!m&&u.ruolo!=='padroncino'){err.textContent='Con il codice agente serve anche il numero del magazzino.';return} // il padroncino puo' non avere un magazzino Mexal
     if(!a&&$('#mxv'+u.id).checked){err.textContent='Per inviare il CSV serve il codice Mexal.';return}
-    const {error}=await sb.from('utenti').update({mexal_agente:a||null,mexal_magazzino:m?+m:null,mexal_cartella:c||null,carico_raggruppato:$('#mxr'+u.id).checked,csv_mexal:!!a&&$('#mxv'+u.id).checked}).eq('id',u.id);
+    const P_=u.ruolo==='padroncino',{error}=await sb.from('utenti').update({mexal_agente:a||null,mexal_magazzino:m&&!P_?+m:null,mexal_cartella:c&&!P_?c:null,carico_raggruppato:$('#mxr'+u.id).checked,csv_mexal:!!a&&$('#mxv'+u.id).checked}).eq('id',u.id);
     if(error){err.textContent=/mexal|raggruppato/i.test(error.message)?'Il database non ha ancora i campi Mexal: va applicata la modifica del database.':error.message;return}
     log('mexal_account',u.username+': '+(a||'tolto'));dopo()}}
 
