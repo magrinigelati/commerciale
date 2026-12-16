@@ -601,6 +601,15 @@ const dataIt=s=>{const [y,m,d]=String(s).slice(0,10).split('-');return `${d}/${m
 function show(id){['s-login','s-pass','s-app'].forEach(s=>$('#'+s).hidden=s!==id);if(typeof instAgg==='function')instAgg()}
 
 let ME=null, S=[], P=[], byId={}, MANT=[], SUBFAM=[];
+// versione del portale: a ogni pubblicazione si aggiorna QUI e nel file versione.txt (stesso testo).
+// Se il telefono ha ancora aperta una copia vecchia, prima di inviare un ordine (o tornando nell'app) si ricarica da solo.
+const APP_VER='2026-12-16a';
+async function versioneNuova(){try{const r=await fetch('versione.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return false;const v=(await r.text()).trim();return !!v&&v.length<40&&v!==APP_VER}catch(e){return false}}
+let nascostaDa=0;document.addEventListener('visibilitychange',async()=>{
+  if(document.hidden){nascostaDa=Date.now();return}
+  if(!nascostaDa||Date.now()-nascostaDa<60000)return;nascostaDa=0; // tornando nell'app dopo almeno un minuto
+  if(typeof invioInCorso!=='undefined'&&invioInCorso)return;
+  if(await versioneNuova())location.reload()});
 let st, freq, view='home', fam=null, sub=null, query='';
 const DKEY=()=>'mc_bozza_'+ME.id;
 
@@ -1740,6 +1749,8 @@ async function inviaOrdine(){
 async function inviaOrdine_(){
   st.data=oggi();save(); // all'invio la data e' sempre quella del giorno di invio
   const m=$('#smsg');$('#si').disabled=true;m.className='msg';m.textContent='Invio in corso…';
+  // copia vecchia del portale: prima la aggiorno (l'ordine e' gia' salvato sul telefono), poi l'agente invia di nuovo
+  if(await versioneNuova()){m.textContent='Il portale è stato aggiornato: lo ricarico. L\'ordine resta salvato: dopo premi di nuovo Invia.';setTimeout(()=>location.reload(),2500);return}
   if(!(await sessioneValida())){m.className='msg err';m.textContent=MSG_SESS;$('#si').disabled=false;return}
   if(st.mod)return inviaModifica(m);
   const righe=righeCarico();
