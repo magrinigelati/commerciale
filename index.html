@@ -615,7 +615,7 @@ function show(id){['s-login','s-pass','s-app'].forEach(s=>$('#'+s).hidden=s!==id
 let ME=null, S=[], P=[], byId={}, MANT=[], SUBFAM=[];
 // versione del portale: a ogni pubblicazione si aggiorna QUI e nel file versione.txt (stesso testo).
 // Se il telefono ha ancora aperta una copia vecchia, prima di inviare un ordine (o tornando nell'app) si ricarica da solo.
-const APP_VER='2026-12-17i';
+const APP_VER='2026-12-17j';
 async function versioneNuova(){try{const r=await fetch('versione.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return false;const v=(await r.text()).trim();return !!v&&v.length<40&&v!==APP_VER}catch(e){return false}}
 let nascostaDa=0;document.addEventListener('visibilitychange',async()=>{
   if(document.hidden){nascostaDa=Date.now();return}
@@ -777,15 +777,20 @@ function testata(){const mt=$('#mtabs');if(mt){mt.hidden=view!=='mag';if(view===
 $('#home').onclick=()=>{docCart=null;go('home')};
 // navigazione: ogni passaggio entra nella cronologia del telefono, cosi' lo swipe indietro torna alla schermata precedente
 function snap(){return {mc:1,view,fam,sub,docCart,docDaHome,uffTab,catFam,fotoFam,magTab:MAG.tab,catPasso:CAT.passo}}
-function nav(){try{history.pushState(snap(),'')}catch(e){}}
+function nav(){try{const d=((history.state&&history.state.mc&&history.state.d)||0)+1;history.pushState(Object.assign(snap(),{d}),'')}catch(e){}}
+let POPHOME=0; // ‹ Home: si torna indietro fino alla Home iniziale; la Home e' gia' disegnata, il popstate che arriva non deve ridisegnarla
 // lo scorrimento lo gestisce il portale: tornando indietro il telefono non deve rimettere la pagina a meta' (Home "scomposta")
 try{if('scrollRestoration' in history)history.scrollRestoration='manual'}catch(e){}
 function inCima(){window.scrollTo(0,0);try{setMini(false)}catch(e){}requestAnimationFrame(()=>window.scrollTo(0,0))}
 function indietro(){if(history.state&&history.state.mc&&history.length>1)history.back();else go('home')}
 window.addEventListener('popstate',e=>{const s=e.state;if(!s||!s.mc||!ME||$('#s-app').hidden)return;
+  if(POPHOME&&Date.now()-POPHOME<3000){POPHOME=0;if(s.view!=='home')try{history.replaceState(Object.assign({},s,{view:'home'}),'')}catch(e){}return}POPHOME=0;
+  if(s.view==='home'){view='home';fam=null;sub=null;docCart=null;fotoFam=null; // tornando alla Home non si ripristinano vecchie impostazioni delle altre pagine
+    document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected','false'));render();inCima();return}
   view=s.view;fam=s.fam;sub=s.sub;docCart=s.docCart;docDaHome=s.docDaHome;uffTab=s.uffTab;catFam=s.catFam??null;fotoFam=s.fotoFam??null;if(s.magTab)MAG.tab=s.magTab;if(s.view==='cat'){CAT.passo=CAT.c?(s.catPasso||'lista'):'lista';if(CAT.passo==='lista')CAT.c=null}
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===view));render();inCima()});
-function go(v){if(v==='mag')MAG.ordina=false;view=v;if(v==='cat'){CAT.passo='lista';CAT.c=null}if(v!=='fam'){fam=null;sub=null}if(v!=='foto')fotoFam=null;document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));nav();render();inCima()}
+function go(v){if(v==='mag')MAG.ordina=false;view=v;if(v==='cat'){CAT.passo='lista';CAT.c=null}if(v!=='fam'){fam=null;sub=null}if(v!=='foto')fotoFam=null;document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
+  const dd=v==='home'&&history.state&&history.state.mc?(history.state.d||0):0;if(dd>0){POPHOME=Date.now();try{history.go(-dd)}catch(e){POPHOME=0}}else nav();render();inCima()}
 
 /* ================= RIGHE PRODOTTO ================= */
 function rowHtml(p,showSec,o,mg){
@@ -2128,7 +2133,7 @@ let uffTab='ordini',uffData=oggi(),uffTutti=false;
 async function renderUff(v){
   v.innerHTML=`<div class="seg"><button data-t="ordini" aria-pressed="${uffTab==='ordini'}">Ordini</button><button data-t="utenti" aria-pressed="${uffTab==='utenti'}">Account</button><button data-t="documenti" aria-pressed="${uffTab==='documenti'}">Documenti</button><button data-t="catalogo" aria-pressed="${uffTab==='catalogo'}">Catalogo</button><button data-t="mexal" aria-pressed="${uffTab==='mexal'}">Codici Mexal</button></div><div id="uv"></div>`;
   v.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{uffTab=b.dataset.t;nav();renderUff(v)});
-  if(uffTab==='ordini')uffOrdini($('#uv'));else if(uffTab==='documenti')uffDocumenti($('#uv'));else if(uffTab==='catalogo')uffCatalogo($('#uv'));else if(uffTab==='mexal')uffMexal($('#uv'));else uffUtenti($('#uv'));
+  const uv=v.querySelector('#uv');if(!uv)return;if(uffTab==='ordini')uffOrdini(uv);else if(uffTab==='documenti')uffDocumenti(uv);else if(uffTab==='catalogo')uffCatalogo(uv);else if(uffTab==='mexal')uffMexal(uv);else uffUtenti(uv);
 }
 async function uffOrdini(v){
   v.innerHTML=`<div class="field"><label for="ud">Ordini con carico del giorno</label><div class="mrow"><input id="ud" type="date" value="${uffData}" ${uffTutti?'disabled':''}><label style="display:flex;gap:6px;align-items:center;white-space:nowrap;font-weight:500"><input type="checkbox" id="ut" ${uffTutti?'checked':''}> Ultimi 7 giorni</label></div></div><div id="ul"><div class="empty">Carico…</div></div>`;
@@ -2554,14 +2559,14 @@ async function renderDoc(v){
   if(docCart===null||!G.some(([c])=>c===docCart)){
     v.innerHTML=`${cardPub(docs)}<div class="lbl">Documenti</div><div class="fams">${G.map(([c,ds])=>`<button class="fam" data-c="${esc(c)}"><b>${esc(c)}</b><span>${ds.length} ${ds.length===1?'file':'file'}</span></button>`).join('')}</div>`;
     v.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{docCart=b.dataset.c;nav();renderDoc(v);window.scrollTo(0,0)});
-    if($('#pub-tutti'))$('#pub-tutti').onclick=e=>inviaLink('Documenti Magrini',PUB_URL,e.currentTarget);return}
+    const pt=v.querySelector('#pub-tutti');if(pt)pt.onclick=e=>inviaLink('Documenti Magrini',PUB_URL,e.currentTarget);return}
   const ds=G.find(([c])=>c===docCart)[1];
   v.innerHTML=`<div class="back fissa"><button id="bk">‹ ${docDaHome?'Home':'Documenti'}</button><h2>${esc(docCart)}</h2></div>${cardPub(docs)}<div class="dgrid">${ds.map(d=>`<div class="dcard">
      <a class="dcop" href="${esc(d.url||'#')}" target="_blank" rel="noopener" data-da="${d.id}" aria-label="Apri ${esc(d.titolo)}">${d.cop?`<img src="${esc(d.cop)}" alt="" loading="lazy" onerror="this.outerHTML='<span class=dtipo>${icona(d.percorso)}</span>'">`:`<span class="dtipo">${icona(d.percorso)}</span>`}</a>
      <div class="dn"><b>${esc(d.titolo)}</b><small>aggiornato il ${new Date(d.caricato_il).toLocaleDateString('it-IT')}${UFF()?' · visibile a: '+esc(RUOLI_DOC.filter(([r])=>(d.ruoli||[]).includes(r)).map(([,l])=>l).join(', ')||'solo ufficio'):''}</small></div>
      <div class="btns"><a class="btn sm" href="${esc(d.url||'#')}" target="_blank" rel="noopener" data-da="${d.id}">Apri</a><button class="btn sm" data-dd="${d.id}">Scarica</button><button class="btn sm main largo" data-ds="${d.id}">Condividi file</button>${d.pubblico?`<button class="btn sm largo" data-dp="${d.id}">Condividi link</button>`:(UFF()?`<button class="btn sm" data-dl="${d.id}">Copia link</button>`:'')}</div></div>`).join('')}</div>
    <div class="msg" id="dmsg"></div>`;
-  $('#bk').onclick=indietro;
+  if(!v.isConnected)return;v.querySelector('#bk').onclick=indietro;
   if(ds.some(d=>/\.pdf$/i.test(d.percorso)))caricaPdfjs().catch(()=>{});
   const trova=id=>ds.find(x=>x.id==id);
   // PDF e immagini si aprono dentro il portale, con Indietro, Scarica e Condividi; gli altri file come prima, in una nuova scheda
@@ -2570,7 +2575,7 @@ async function renderDoc(v){
   v.querySelectorAll('[data-ds]').forEach(b=>b.onclick=()=>condividiDoc(trova(b.dataset.ds),b));
   v.querySelectorAll('[data-dl]').forEach(b=>b.onclick=()=>linkDoc(trova(b.dataset.dl),b));
   v.querySelectorAll('[data-dp]').forEach(b=>b.onclick=()=>{const d=trova(b.dataset.dp);inviaLink(d.titolo+' - Magrini',PUB_URL+'?d='+d.id,b)});
-  if($('#pub-tutti'))$('#pub-tutti').onclick=e=>inviaLink('Documenti Magrini',PUB_URL,e.currentTarget);
+  const pt=v.querySelector('#pub-tutti');if(pt)pt.onclick=e=>inviaLink('Documenti Magrini',PUB_URL,e.currentTarget);
 }
 // documento aperto dentro il portale: pagine del PDF una sotto l'altra (disegnate man mano che si scorre), oppure l'immagine
 function apriDocVista(d){
@@ -2803,7 +2808,7 @@ async function renderHome(v){
    </div>${document.documentElement.classList.contains('natale')?'<div class="nat-aug-w"><div class="nat-aug"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#e9b93a" d="M12 2.5l2.9 6.2 6.6.8-4.900 4.6 1.3 6.6L12 17.4 6.1 20.7l1.3-6.6L2.5 9.5l6.6-.8z"/></svg>Buone feste da Magrini e Ceci</div></div>':''}${FIRMA}`;
   v.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));legaHdoc($('#hdoc'));
   avvisoNovita();
-  try{const docs=await leggiDocumenti();const G=gruppi(docs);const h=$('#hdoc');if(!h)return;
+  try{const docs=await leggiDocumenti();const G=gruppi(docs);const h=v.querySelector('#hdoc');if(!h||!v.isConnected)return;
     // "Foto prodotti" sta subito dopo la cartella dei depliant; se quella cartella non c'è, resta prima delle cartelle
     const foto='<button class="tile" data-go="foto"><b>Foto prodotti</b><span>Per famiglia, da scaricare o condividere</span></button>';
     const T=G.map(([c,ds])=>`<button class="tile doc" data-c="${esc(c)}"><b>${esc(c)}</b><span>${ds.length} ${ds.length===1?'documento':'documenti'}</span></button>`);
@@ -3246,9 +3251,11 @@ async function przImporta(file,v){const m=$('#pz-m');if(!file)return;const dice=
     const imp=await sb.from('impostazioni').upsert({chiave:'prezzi',valore:{aggiornato:J.aggiornato,listino:J.listino||'',righe:righe.length},aggiornato_il:new Date().toISOString()},{onConflict:'chiave'});if(imp.error)throw imp.error;
     log('prezzi_caricati',righe.length+' prezzi al '+J.aggiornato);PRZ=null;await renderPrz(v)}
   catch(e){dice('Caricamento non riuscito: '+(e.message||e)+'. I prezzi di prima sono rimasti.',1);$('#pz-file').value=''}}
-async function render(){const v=$('#view');try{const tp=$('.top');tp.classList.add('snap');setMini(false);requestAnimationFrame(()=>requestAnimationFrame(()=>tp.classList.remove('snap')))}catch(e){}try{testata()}catch(e){} // titolo e ‹ Home giusti subito, senza aspettare i dati della pagina
+let RTOK=0;const VIEW_LENTE=['ord','uff','doc','foto','mag','cat','prz'];
+async function render(){const tok=++RTOK,host=$('#view'),v=document.createElement('div');v.className='vw';
+  if(VIEW_LENTE.includes(view))v.innerHTML='<div class="empty">Carico…</div>';host.replaceChildren(v);try{const tp=$('.top');tp.classList.add('snap');setMini(false);requestAnimationFrame(()=>requestAnimationFrame(()=>tp.classList.remove('snap')))}catch(e){}try{testata()}catch(e){} // titolo e ‹ Home giusti subito, senza aspettare i dati della pagina
   MM=view==='mag'?(MAG.tab==='giac'&&MAG.gsv==='mod'?MM_GIAC:MAG.tab==='sc'&&MAG.scv==='mod'?MM_SC:MAG.tab==='car'&&MAG.ord&&MAG.carv==='mod'?MM_CAR:MAG.tab==='inv'&&MAG.inv&&MAG.invv==='mod'?MM_INV:MAG.tab==='mod'&&MAG.ordina?MM_CSO:MM_MAG):MM_ORD;document.body.classList.toggle('mordina',view==='mag'&&MAG.tab==='mod'&&!!MAG.ordina);
-  if(view==='fam'){renderFam(v);bannerModifica(v);if(fam===null&&!st.mod)bannerNonInviati(v)}else if(view==='mod'){renderMod(v);bannerModifica(v)}else if(view==='sum'){renderSum(v);bannerModifica(v)}else if(view==='ord')await renderOrd(v);else if(view==='uff')await renderUff(v);else if(view==='doc')await renderDoc(v);else if(view==='home')await renderHome(v);else if(view==='foto')await renderFoto(v);else if(view==='mag')await renderMag(v);else if(view==='cat')await renderCat(v);else if(view==='prz')await renderPrz(v);testata();bar();if(view==='mod'||(view==='mag'&&magInMod()))mAltezza();instAgg()}
+  if(view==='fam'){renderFam(v);bannerModifica(v);if(fam===null&&!st.mod)bannerNonInviati(v)}else if(view==='mod'){renderMod(v);bannerModifica(v)}else if(view==='sum'){renderSum(v);bannerModifica(v)}else if(view==='ord')await renderOrd(v);else if(view==='uff')await renderUff(v);else if(view==='doc')await renderDoc(v);else if(view==='home')await renderHome(v);else if(view==='foto')await renderFoto(v);else if(view==='mag')await renderMag(v);else if(view==='cat')await renderCat(v);else if(view==='prz')await renderPrz(v);if(tok!==RTOK)return; /* nel frattempo si e' cambiata pagina */testata();bar();if(view==='mod'||(view==='mag'&&magInMod()))mAltezza();instAgg()}
 sb.auth.onAuthStateChange((ev)=>{if(ev==='SIGNED_OUT')show('s-login')});
 // ---- Installa come app ----
 // Chrome, Edge e Samsung Internet (Android e PC) installano con un tocco; su iPhone/iPad, Firefox Android e Safari Mac
