@@ -497,6 +497,9 @@ body.medit .mwrap .mtool .note{display:none}
 .natale .tile.big::after{content:"";position:absolute;right:128px;top:6px;width:120px;height:108px;opacity:.75;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' opacity='.35'%3E%3Cpath d='M60 12v96M18 36l84 48M18 84l84-48'/%3E%3Cpath d='M60 28l-9-9M60 28l9-9M60 92l-9 9M60 92l9 9M32 44l-12 3M32 44l-3-12M88 76l12-3M88 76l3 12M32 76l-12-3M32 76l-3 12M88 44l12 3M88 44l3-12'/%3E%3C/g%3E%3C/svg%3E") no-repeat 62px 4px/44px 44px,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' opacity='.35'%3E%3Cpath d='M60 12v96M18 36l84 48M18 84l84-48'/%3E%3Cpath d='M60 28l-9-9M60 28l9-9M60 92l-9 9M60 92l9 9M32 44l-12 3M32 44l-3-12M88 76l12-3M88 76l3 12M32 76l-12-3M32 76l-3 12M88 44l12 3M88 44l3-12'/%3E%3C/g%3E%3C/svg%3E") no-repeat 6px 56px/30px 30px,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' opacity='.35'%3E%3Cpath d='M60 12v96M18 36l84 48M18 84l84-48'/%3E%3Cpath d='M60 28l-9-9M60 28l9-9M60 92l-9 9M60 92l9 9M32 44l-12 3M32 44l-3-12M88 76l12-3M88 76l3 12M32 76l-12-3M32 76l-3 12M88 44l12 3M88 44l3-12'/%3E%3C/g%3E%3C/svg%3E") no-repeat 96px 70px/22px 22px}
 .natale .top::before{content:"";position:absolute;right:78px;top:3px;width:54px;height:31px;pointer-events:none;background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 90'%3E%3Cg stroke='%23f6c84c' stroke-linecap='round' fill='none' opacity='.75'%3E%3Cpath d='M96 44C70 52 40 62 6 82' stroke-width='5'/%3E%3Cpath d='M100 36C74 38 46 44 16 54' stroke-width='3.5'/%3E%3Cpath d='M104 52C84 62 62 74 40 88' stroke-width='3'/%3E%3C/g%3E%3Cpath fill='%23f6c84c' d='M122 8l7.6 17.200 18.700 1.900-14 12.600 4 18.400L122 48.6 105.700 58.100l4-18.400-14-12.600 18.700-1.900z'/%3E%3C/svg%3E")}
 .natale .tile.big>*{position:relative;z-index:1}
+/* riquadri della Home: bordino rosso con filo oro, solo nel tema chiaro di Natale (Ufficio resta tratteggiato) */
+:root.natale:not([data-theme="dark"]) .tile:not(.big):not(.uff){border:2px solid #d1202f;box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 4.5px #e8b931}
+@media (prefers-color-scheme:dark){:root.natale:not([data-theme="light"]) .tile:not(.big):not(.uff){border:1px solid var(--line);box-shadow:none}}
 .nat-aug-w{text-align:center;margin:22px 0 4px}
 .firma{text-align:center;margin:26px 0 6px;font-size:12px;color:var(--muted);opacity:.6;letter-spacing:.02em}
 .firma a{color:inherit;text-decoration:none}.firma a:hover,.firma a:focus-visible{text-decoration:underline;opacity:1}
@@ -611,7 +614,7 @@ function show(id){['s-login','s-pass','s-app'].forEach(s=>$('#'+s).hidden=s!==id
 let ME=null, S=[], P=[], byId={}, MANT=[], SUBFAM=[];
 // versione del portale: a ogni pubblicazione si aggiorna QUI e nel file versione.txt (stesso testo).
 // Se il telefono ha ancora aperta una copia vecchia, prima di inviare un ordine (o tornando nell'app) si ricarica da solo.
-const APP_VER='2026-12-17c';
+const APP_VER='2026-12-17d';
 async function versioneNuova(){try{const r=await fetch('versione.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return false;const v=(await r.text()).trim();return !!v&&v.length<40&&v!==APP_VER}catch(e){return false}}
 let nascostaDa=0;document.addEventListener('visibilitychange',async()=>{
   if(document.hidden){nascostaDa=Date.now();return}
