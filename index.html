@@ -614,7 +614,7 @@ function show(id){['s-login','s-pass','s-app'].forEach(s=>$('#'+s).hidden=s!==id
 let ME=null, S=[], P=[], byId={}, MANT=[], SUBFAM=[];
 // versione del portale: a ogni pubblicazione si aggiorna QUI e nel file versione.txt (stesso testo).
 // Se il telefono ha ancora aperta una copia vecchia, prima di inviare un ordine (o tornando nell'app) si ricarica da solo.
-const APP_VER='2026-12-17d';
+const APP_VER='2026-12-17e';
 async function versioneNuova(){try{const r=await fetch('versione.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return false;const v=(await r.text()).trim();return !!v&&v.length<40&&v!==APP_VER}catch(e){return false}}
 let nascostaDa=0;document.addEventListener('visibilitychange',async()=>{
   if(document.hidden){nascostaDa=Date.now();return}
@@ -1930,10 +1930,18 @@ function pianoAggiunti(righe,extra){
   const usati=new Set((righe||[]).map(r=>r.p+':'+r.v));
   const lista=[];
   for(const r of (righe||[])){const p=byId[r.p];if(!p)continue;const v=p[6][r.v]||p[6][0];
-    if(p[4]==null||v[1]==null)lista.push({d:(r.d||p[2])+(p[6].length>1?' - Vaschetta '+v[0]:'')+(v[4]?'':' (su ordinazione)'),q:r.q,u:r.u,ct:r.ct,orig:'catalogo'})}
+    if(p[4]==null||v[1]==null)lista.push({d:(r.d||p[2])+(p[6].length>1?' - Vaschetta '+v[0]:'')+(v[4]?'':' (su ordinazione)'),q:r.q,u:r.u,ct:r.ct,orig:'catalogo',p})}
   (extra||[]).forEach(e=>lista.push({d:e.d,q:e.q,u:e.u,orig:'extra'}));
-  const cand=(P.filter(p=>p[4]===1&&p[5]!=null&&p[6][0]&&Math.round(p[6][0][1])===406&&!p[6].some((v,vi)=>usati.has(p[0]+':'+vi))).sort((a,b)=>a[5]-b[5]).map(p=>Object.assign({copre:p[0]},cellaNome(p,0))).filter(c=>c.x0));
-  const celle=[],resto=[];lista.forEach((e,i)=>{if(i<cand.length)celle.push(Object.assign({},cand[i],{e}));else resto.push(e)});
+  const libera=p=>p[4]!=null&&p[5]!=null&&p[6].length===1&&p[6][0]&&p[6][0][1]!=null&&!usati.has(p[0]+':0');
+  const presa=new Set(),celle=[],resto=[],dopo=[];
+  // 1) un prodotto fuori foglio che ha una sezione sul foglio (es. arancini in Catering, l'Ascolana) va al posto di una referenza
+  //    della stessa sezione non ordinata, partendo dal fondo della sezione
+  lista.forEach(e=>{const p=e.p;if(!p||!p[7]){dopo.push(e);return}
+    const c=P.filter(q=>q[0]!==p[0]&&q[1]===p[1]&&q[7]===p[7]&&libera(q)&&!presa.has(q[0])).sort((a,b)=>a[4]-b[4]||a[5]-b[5]).map(q=>Object.assign({copre:q[0]},cellaNome(q,0))).find(x=>x.x0);
+    if(c){presa.add(c.copre);celle.push(Object.assign({},c,{e}))}else dopo.push(e)});
+  // 2) gli altri nelle celle in fondo a pagina 2 (colonna di destra, dal basso verso l'alto)
+  const cand=(P.filter(p=>p[4]===1&&p[5]!=null&&p[6][0]&&Math.round(p[6][0][1])===406&&!p[6].some((v,vi)=>usati.has(p[0]+':'+vi))&&!presa.has(p[0])).sort((a,b)=>a[5]-b[5]).map(p=>Object.assign({copre:p[0]},cellaNome(p,0))).filter(c=>c.x0));
+  dopo.forEach((e,i)=>{if(i<cand.length)celle.push(Object.assign({},cand[i],{e}));else resto.push(e)});
   return {celle,resto};
 }
 
