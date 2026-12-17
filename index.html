@@ -500,7 +500,7 @@ body.medit .mwrap .mtool .note{display:none}
 .nat-aug-w{text-align:center;margin:22px 0 4px}
 .firma{text-align:center;margin:26px 0 6px;font-size:12px;color:var(--muted);opacity:.6;letter-spacing:.02em}
 .firma a{color:inherit;text-decoration:none}.firma a:hover,.firma a:focus-visible{text-decoration:underline;opacity:1}
-.nat-aug{display:inline-flex;align-items:center;gap:8px;margin:0;padding:6px 12px;border-radius:999px;background:#fff;border:1px solid #ecd3d2;color:#a51226;font-weight:600;font-size:14px}
+.nat-aug{display:inline-flex;align-items:center;gap:8px;margin:0;padding:6px 12px;border-radius:999px;background:#fff;border:1px solid #ecd3d2;color:#c81d2b;font-weight:600;font-size:14px}
 .nat-aug svg{width:18px;height:18px;flex:0 0 auto}
 :root.natale[data-theme="dark"]{--bg:#0c1428;--surface:#152040;--ink:#e8edfa;--muted:#9aa8cc;--line:#24325a;--ice:#1c2a52;--accent:#f2b705;--accent-ink:#14213d;--head:#16295e;--tab-on:#f6c84c}
 :root.natale[data-theme="dark"] .top{background:radial-gradient(1.4px 1.4px at 8% 30%,#fff 60%,transparent),radial-gradient(1.2px 1.2px at 22% 70%,#fff 60%,transparent),radial-gradient(1.6px 1.6px at 37% 22%,#ffe9a8 60%,transparent),radial-gradient(1px 1px at 49% 58%,#fff 60%,transparent),radial-gradient(1.4px 1.4px at 63% 34%,#fff 60%,transparent),radial-gradient(1.1px 1.1px at 74% 76%,#fff 60%,transparent),radial-gradient(1.5px 1.5px at 86% 26%,#ffe9a8 60%,transparent),radial-gradient(1px 1px at 94% 62%,#fff 60%,transparent),var(--head)}
@@ -599,7 +599,7 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v)
 // tema di Natale: dal giorno in cui e' stato pubblicato fino al 6 gennaio 2027 compreso; dal 7 gennaio torna tutto come prima, da solo
 const NATALE_FINO='2027-01-06';
 function temaNatale(){const on=oggi()<=NATALE_FINO;document.documentElement.classList.toggle('natale',on);
-  const m=document.querySelector('meta[name="theme-color"]');const sc=document.documentElement.dataset.theme==='dark'||(document.documentElement.dataset.theme!=='light'&&window.matchMedia&&matchMedia('(prefers-color-scheme:dark)').matches);if(m)m.content=on&&!sc?'#a51226':'#23408f';
+  const m=document.querySelector('meta[name="theme-color"]');const sc=document.documentElement.dataset.theme==='dark'||(document.documentElement.dataset.theme!=='light'&&window.matchMedia&&matchMedia('(prefers-color-scheme:dark)').matches);if(m)m.content=on&&!sc?'#d1202f':'#23408f';
   let n=document.getElementById('neve');if(!on){if(n)n.remove();return}
   if(n)return;n=document.createElement('div');n.id='neve';n.setAttribute('aria-hidden','true');
   for(let k=0;k<22;k++){const f=document.createElement('i'),d=3+Math.random()*5;f.style.cssText=`left:${Math.random()*100}%;width:${d}px;height:${d}px;opacity:${(.55+Math.random()*.4).toFixed(2)};--dx:${Math.round(Math.random()*60-30)}px;animation-duration:${(9+Math.random()*10).toFixed(1)}s;animation-delay:-${(Math.random()*18).toFixed(1)}s`;n.appendChild(f)}
