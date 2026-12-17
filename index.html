@@ -489,7 +489,7 @@ body.medit .mstrip .tabs button{padding:7px 2px;font-size:13px}
 body.medit .mwrap .mtool{margin:0 0 6px}
 body.medit .mwrap .mtool .note{display:none}
 /* ===== tema di Natale: attivo da solo fino al 6 gennaio, poi torna il blu (vedi temaNatale) ===== */
-:root.natale{--head:#d1202f;--accent:#c81d2b;--accent-ink:#ffffff;--tab-on:#f6c84c;--ice:#f6e7e6;--line:#ecd3d2;--bg:#fbf7f3}
+:root.natale{--head:#d1202f;--accent:#c81d2b;--accent-ink:#ffffff;--tab-on:#f6c84c;--ice:#fbeeee;--line:#ecd3d2;--bg:#ffffff} /* sfondo bianco (dic 2026, prima panna #fbf7f3) */
 .natale .top{background:linear-gradient(180deg,#e02a36,#c41a27)} /* rosso Babbo Natale (dic 2026, prima #b3162c-#99101f) */
 .natale .top::after{content:"";display:block;height:14px;margin:8px -16px -1px;background:radial-gradient(circle at 12px 16px,var(--bg) 13px,transparent 14px) 0 0/24px 14px repeat-x}
 .natale .tile.big{background:linear-gradient(135deg,#e02a36,#b8151f);border-color:#b8151f;position:relative;overflow:hidden}
@@ -611,7 +611,7 @@ function show(id){['s-login','s-pass','s-app'].forEach(s=>$('#'+s).hidden=s!==id
 let ME=null, S=[], P=[], byId={}, MANT=[], SUBFAM=[];
 // versione del portale: a ogni pubblicazione si aggiorna QUI e nel file versione.txt (stesso testo).
 // Se il telefono ha ancora aperta una copia vecchia, prima di inviare un ordine (o tornando nell'app) si ricarica da solo.
-const APP_VER='2026-12-17b';
+const APP_VER='2026-12-17c';
 async function versioneNuova(){try{const r=await fetch('versione.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return false;const v=(await r.text()).trim();return !!v&&v.length<40&&v!==APP_VER}catch(e){return false}}
 let nascostaDa=0;document.addEventListener('visibilitychange',async()=>{
   if(document.hidden){nascostaDa=Date.now();return}
