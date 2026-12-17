@@ -193,6 +193,14 @@ textarea{width:100%;min-height:140px;padding:12px;border:1px solid var(--line);b
 .sr:first-child{border-top:0}
 .sr .q{font-family:var(--f-display);font-weight:700;font-size:20px;min-width:36px;text-align:right;color:var(--accent-txt);font-variant-numeric:tabular-nums}
 .sr .n{flex:1;min-width:0}
+/* Riepilogo: quantita' modificabile con - e + (richiesta degli agenti) */
+.sr.ed{flex-wrap:wrap;row-gap:6px}.sr.ed .n{flex:1 1 60%}
+.sr .sct{display:flex;gap:8px;align-items:center;width:100%;justify-content:flex-end}
+.stp{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-right:auto;background:var(--card,#fff)}
+.stp button{width:40px;height:38px;border:0;background:transparent;font-size:22px;font-weight:700;color:var(--accent-txt);cursor:pointer}
+.stp button:active{background:rgba(0,0,0,.06)}
+.stp input{width:46px;height:38px;border:0;border-left:1px solid var(--line);border-right:1px solid var(--line);text-align:center;font-family:var(--f-display);font-weight:700;font-size:19px;color:var(--accent-txt);background:transparent;padding:0}
+.stp i{font-style:normal;font-size:12px;color:var(--muted);text-transform:uppercase;padding:0 8px}
 .sr .n small{display:block;color:var(--muted);font-size:12px}
 .sr button{background:none;border:0;color:var(--muted);font-size:14px;padding:6px}
 .extra{display:grid;grid-template-columns:1fr 62px 66px auto;gap:8px;margin-top:8px}
@@ -603,7 +611,7 @@ function show(id){['s-login','s-pass','s-app'].forEach(s=>$('#'+s).hidden=s!==id
 let ME=null, S=[], P=[], byId={}, MANT=[], SUBFAM=[];
 // versione del portale: a ogni pubblicazione si aggiorna QUI e nel file versione.txt (stesso testo).
 // Se il telefono ha ancora aperta una copia vecchia, prima di inviare un ordine (o tornando nell'app) si ricarica da solo.
-const APP_VER='2026-12-16a';
+const APP_VER='2026-12-17a';
 async function versioneNuova(){try{const r=await fetch('versione.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return false;const v=(await r.text()).trim();return !!v&&v.length<40&&v!==APP_VER}catch(e){return false}}
 let nascostaDa=0;document.addEventListener('visibilitychange',async()=>{
   if(document.hidden){nascostaDa=Date.now();return}
@@ -1658,6 +1666,14 @@ function scoreP(words,i){const T=PT[i].concat(ST[i].map(w=>'#'+w));if(!words.len
 function search(q){const w=tok(q);return P.map((p,i)=>[scoreP(w,i),p]).filter(x=>x[0]>=.5).sort((a,b)=>b[0]-a[0]).map(x=>x[1])}
 
 /* ================= RIEPILOGO E INVIO ================= */
+// - [quantita'] + nel Riepilogo: il meno si ferma a 1 (per togliere c'e' "Togli"), si puo' anche scrivere il numero
+const stp=(t,k,q,lab)=>`<span class="stp"><button type="button" data-sp="${t}" data-sk="${k}" data-d="-1" aria-label="Uno in meno">−</button><input data-spi="${t}" data-sk="${k}" inputmode="numeric" pattern="[0-9]*" value="${q}" aria-label="Quantità"><button type="button" data-sp="${t}" data-sk="${k}" data-d="1" aria-label="Uno in più">+</button><i>${lab}</i></span>`;
+let tAnte=0;
+function sumQ(t,k,q,inp){q=Math.max(1,Math.min(999,parseInt(q)||0));
+  if(t==='k'){const [id,vi]=k.split(':').map(Number);setQ(id,vi,q);q=st.q[k]||q}else{const e=st.extra[+k];if(!e)return;e.q=q;save()}
+  if(inp)inp.value=q;bar();
+  // l'anteprima del PDF si rifà quando l'agente smette di toccare
+  clearTimeout(tAnte);tAnte=setTimeout(()=>{if($('#riepant'))anteprimaRiep($('#riepant'),'gel');if($('#riepantd'))anteprimaRiep($('#riepantd'),'dol')},1200)}
 function renderSum(v){
   const keys=Object.keys(st.q).filter(k=>byId[k.split(':')[0]]).sort((a,b)=>{const ix=k=>{const p=byId[k.split(':')[0]];return p[1]==='dol'?1e6+PD.indexOf(p):P.indexOf(p)};return ix(a)-ix(b)});
   const nDol=keys.filter(k=>isDol(k.split(':')[0])).length,nGel=keys.length-nDol;
@@ -1667,9 +1683,9 @@ function renderSum(v){
   if(nDol)h+=`<button type="button" class="riepant" id="riepantd" aria-label="Apri il foglio di carico della linea dolciaria"><span class="pp"><i></i></span><span><b>Foglio di Carico - Linea Dolciaria</b><small>Foglio a parte, inviato insieme all'ordine. Tocca per aprirlo</small></span></button>`;
   if(!keys.length&&!st.extra.length)h+=`<div class="empty">Il carico è vuoto. Aggiungi prodotti da <b>Carico</b>.</div>`;
   Object.keys(groups).sort((a,b)=>(a==='dol')-(b==='dol')||a-b).forEach(si=>{h+=`<h3>${esc(FN(si))}${si==='dol'?' <small class="hdol">foglio di carico a parte</small>':''}</h3><div class="list">${groups[si].map(k=>{const [id,vi]=k.split(':').map(Number);const p=byId[id];const u=uOf(id);
-    return `<div class="sr"><span class="q">${st.q[k]}<i>${ULAB(u)}</i></span><div class="n">${st.d[id]?`<b style="color:#0d38b3;background:#fff3b0">${esc(st.d[id])}</b> <small>(era: ${esc(p[2])})</small>`:esc(p[2])}${(u==='st'||u==='pl')?` <b class="cv">${convCt(p,vi,u,st.q[k])?'= '+convCt(p,vi,u,st.q[k])+' ct':'(conversione a cura dell\'ufficio)'}</b>`:''}${p[6].length>1?' · '+esc(p[6][vi][0]):''}${p[6][vi][4]?'':' <b class="so">su ordinazione</b>'}<small>${si==='dol'?esc(['cod. '+p[6][vi][2],dolInfo(p)].filter(Boolean).join(' · ')):(p[6][vi][2]||(p[4]==null||p[6][vi][1]==null?'fuori foglio: in fondo a pagina 2':''))}</small></div>${si==='dol'?'':`<div class="um sm"><button data-su="ct" data-id="${id}" aria-pressed="${u==='ct'}">CT</button><button data-su="pz" data-id="${id}" aria-pressed="${u==='pz'}">PZ</button></div>`}<button data-k="${k}" aria-label="Rimuovi">Togli</button></div>`}).join('')}</div>`});
+    return `<div class="sr ed"><div class="n">${st.d[id]?`<b style="color:#0d38b3;background:#fff3b0">${esc(st.d[id])}</b> <small>(era: ${esc(p[2])})</small>`:esc(p[2])}${(u==='st'||u==='pl')?` <b class="cv">${convCt(p,vi,u,st.q[k])?'= '+convCt(p,vi,u,st.q[k])+' ct':'(conversione a cura dell\'ufficio)'}</b>`:''}${p[6].length>1?' · '+esc(p[6][vi][0]):''}${p[6][vi][4]?'':' <b class="so">su ordinazione</b>'}<small>${si==='dol'?esc(['cod. '+p[6][vi][2],dolInfo(p)].filter(Boolean).join(' · ')):(p[6][vi][2]||(p[4]==null||p[6][vi][1]==null?'fuori foglio: in fondo a pagina 2':''))}</small></div><div class="sct">${stp('k',k,st.q[k],ULAB(u))}${si==='dol'?'':`<div class="um sm"><button data-su="ct" data-id="${id}" aria-pressed="${u==='ct'}">CT</button><button data-su="pz" data-id="${id}" aria-pressed="${u==='pz'}">PZ</button></div>`}<button data-k="${k}" aria-label="Rimuovi">Togli</button></div></div>`}).join('')}</div>`});
   h+=`<h3>Prodotti non presenti nel foglio</h3>`;
-  if(st.extra.length)h+=`<div class="list">${st.extra.map((e,i)=>`<div class="sr"><span class="q">${e.q}<i>${ULAB(e.u)}</i></span><div class="n">${esc(e.d)}<small>andrà in fondo a pagina 2 del PDF, in blu su giallo</small></div><button data-x="${i}">Togli</button></div>`).join('')}</div>`;
+  if(st.extra.length)h+=`<div class="list">${st.extra.map((e,i)=>`<div class="sr ed"><div class="n">${esc(e.d)}<small>andrà in fondo a pagina 2 del PDF, in blu su giallo</small></div><div class="sct">${stp('x',i,e.q,ULAB(e.u))}<button data-x="${i}">Togli</button></div></div>`).join('')}</div>`;
   h+=`<div class="extra"><input id="xd" placeholder="Descrizione prodotto"><input id="xq" inputmode="numeric" placeholder="Q.tà"><select id="xu" aria-label="Unità">${UMS().map(u=>`<option value="${u}">${UM[u][0]}</option>`).join('')}</select><button class="btn" id="xadd">Aggiungi</button></div>`;
   // "Quando carichi?" ora si sceglie nel riquadro di conferma dell'invio (obbligatorio): vedi confermaInvio
   h+=`<div class="field" style="margin-top:16px"><label for="nota">Note per l'ufficio (facoltative, arrivano nella mail e non sul PDF)</label><input id="nota" value="${esc(st.nota||'')}" placeholder="es. carico per domenica"></div>`;
@@ -1682,6 +1698,8 @@ function renderSum(v){
   v.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{delete st.q[b.dataset.k];save();render()});
   v.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{st.extra.splice(+b.dataset.x,1);save();render()});
   v.querySelectorAll('[data-su]').forEach(b=>b.onclick=()=>{setU(+b.dataset.id,b.dataset.su);render()});
+  v.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{const inp=b.parentNode.querySelector('input');sumQ(b.dataset.sp,b.dataset.sk,(parseInt(inp.value)||0)+(+b.dataset.d),inp)});
+  v.querySelectorAll('[data-spi]').forEach(i=>{i.onfocus=()=>i.select();i.onchange=()=>sumQ(i.dataset.spi,i.dataset.sk,i.value,i);i.onkeydown=e=>{if(e.key==='Enter')i.blur()}});
   $('#xadd').onclick=()=>{const d=$('#xd').value.trim(),q=parseInt($('#xq').value)||0;if(!d||!q){$('#smsg').className='msg err';$('#smsg').textContent='Scrivi descrizione e quantità.';return}st.extra.push({d,q,u:$('#xu').value});save();render()};
   if($('#svbox')&&!st.mod)svuotaBox($('#svbox'));
 }
