@@ -356,7 +356,7 @@ a.btn{text-decoration:none}
 .step button{width:34px;height:34px;font-size:19px;border-radius:8px}.step input{width:40px;height:34px;font-size:16px}
 /* testata che si riduce scorrendo verso il basso */
 .top .brand,.top .who{transition:max-height .2s ease,opacity .2s ease,margin .2s ease;max-height:120px;overflow:hidden}
-.top.mini .brand,.top.mini .who{max-height:0;opacity:0;margin:0}
+.top.mini .brand{max-height:0;opacity:0;margin:0} /* la riga con ‹ Home resta sempre visibile */
 .top.mini{padding-top:2px}
 body{overflow-anchor:none}
 @media (prefers-reduced-motion:reduce){.top .brand,.top .who{transition:none}}
@@ -572,7 +572,7 @@ body.medit .mwrap .mtool .note{display:none}
 <!-- APP -->
 <div id="s-app" hidden>
 <header class="top">
-  <div class="brand"><h1 id="titolo">Area commerciale</h1><button id="esci" class="who-x">Esci</button></div>
+  <div class="brand"><h1 id="titolo">Area commerciale</h1><button id="esci" class="who-x" title="Esci dal portale (logout)">Logout</button></div>
   <div class="who">
     <div class="me"><span class="who-n" id="me-n"></span><button id="home" class="who-x" hidden>‹ Home</button><button id="tema" class="who-x" aria-label="Cambia tema"></button></div>
     <input id="data" type="date" aria-label="Data del carico">
@@ -602,7 +602,7 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v)
 // tema di Natale: dal giorno in cui e' stato pubblicato fino al 6 gennaio 2027 compreso; dal 7 gennaio torna tutto come prima, da solo
 const NATALE_FINO='2027-01-06';
 function temaNatale(){const on=oggi()<=NATALE_FINO;document.documentElement.classList.toggle('natale',on);
-  const m=document.querySelector('meta[name="theme-color"]');const sc=document.documentElement.dataset.theme==='dark'||(document.documentElement.dataset.theme!=='light'&&window.matchMedia&&matchMedia('(prefers-color-scheme:dark)').matches);if(m)m.content=on&&!sc?'#d1202f':'#23408f';
+  const m=document.querySelector('meta[name="theme-color"]');const sc=document.documentElement.dataset.theme==='dark'||(document.documentElement.dataset.theme!=='light'&&window.matchMedia&&matchMedia('(prefers-color-scheme:dark)').matches);if(m)m.content=on?(sc?'#16295e':'#d1202f'):'#23408f';
   let n=document.getElementById('neve');if(!on){if(n)n.remove();return}
   if(n)return;n=document.createElement('div');n.id='neve';n.setAttribute('aria-hidden','true');
   for(let k=0;k<22;k++){const f=document.createElement('i'),d=3+Math.random()*5;f.style.cssText=`left:${Math.random()*100}%;width:${d}px;height:${d}px;opacity:${(.55+Math.random()*.4).toFixed(2)};--dx:${Math.round(Math.random()*60-30)}px;animation-duration:${(9+Math.random()*10).toFixed(1)}s;animation-delay:-${(Math.random()*18).toFixed(1)}s`;n.appendChild(f)}
@@ -614,7 +614,7 @@ function show(id){['s-login','s-pass','s-app'].forEach(s=>$('#'+s).hidden=s!==id
 let ME=null, S=[], P=[], byId={}, MANT=[], SUBFAM=[];
 // versione del portale: a ogni pubblicazione si aggiorna QUI e nel file versione.txt (stesso testo).
 // Se il telefono ha ancora aperta una copia vecchia, prima di inviare un ordine (o tornando nell'app) si ricarica da solo.
-const APP_VER='2026-12-17e';
+const APP_VER='2026-12-17f';
 async function versioneNuova(){try{const r=await fetch('versione.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return false;const v=(await r.text()).trim();return !!v&&v.length<40&&v!==APP_VER}catch(e){return false}}
 let nascostaDa=0;document.addEventListener('visibilitychange',async()=>{
   if(document.hidden){nascostaDa=Date.now();return}
@@ -3120,7 +3120,7 @@ async function catAnteprima(v){const c=CAT.c;const base=slug('catalogo '+(c.clie
 /* ================= TEMA E SCHERMO ================= */
 // tema: sempre chiaro all'apertura, anche se il telefono e' in modalita' scura; lo scuro solo se l'utente lo sceglie con ☾ (si ricorda)
 function temaAttuale(){const s=document.documentElement.dataset.theme;return s||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}
-function applicaTema(t){if(t)document.documentElement.dataset.theme=t;const b=$('#tema');if(b){const d=temaAttuale()==='dark';b.textContent=d?'☀':'☾';b.title=d?'Passa al tema chiaro':'Passa al tema scuro';b.setAttribute('aria-label',b.title)}}
+function applicaTema(t){if(t)document.documentElement.dataset.theme=t;const b=$('#tema');if(b){const d=temaAttuale()==='dark';b.textContent=d?'☀':'☾';b.title=d?'Passa al tema chiaro':'Passa al tema scuro';b.setAttribute('aria-label',b.title)}if(typeof temaNatale==='function')temaNatale()}
 applicaTema(store.get('mc_tema','light'));
 $('#tema').onclick=()=>{const n=temaAttuale()==='dark'?'light':'dark';store.set('mc_tema',n);applicaTema(n)};
 // schermo sempre acceso mentre si compila il carico
@@ -3142,7 +3142,7 @@ const vistaModulo=()=>view==='mod'||(view==='mag'&&typeof magInMod==='function'&
 // toccando la barra scura ridotta, l'intestazione si riapre
 document.addEventListener('click',e=>{const top=$('.top');if(top&&top.classList.contains('mini')&&top.contains(e.target)&&!e.target.closest('button,input,select,a')){setMini(false)}});
 window.addEventListener('scroll',()=>{const y=window.scrollY,d=y-prevY;prevY=y;if(Date.now()<fermo)return;
-  if(vistaModulo()||view==='cat'){setMini(false);return}
+  if(vistaModulo()||view==='cat'||view==='home'){setMini(false);return}
   if(y<30){setMini(false);return}
   if(d>0){giu+=d;su=0;if(giu>15)setMini(true)}else if(d<0){su-=d;giu=0;if(su>50)setMini(false)}},{passive:true});
 
