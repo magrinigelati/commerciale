@@ -614,7 +614,7 @@ function show(id){['s-login','s-pass','s-app'].forEach(s=>$('#'+s).hidden=s!==id
 let ME=null, S=[], P=[], byId={}, MANT=[], SUBFAM=[];
 // versione del portale: a ogni pubblicazione si aggiorna QUI e nel file versione.txt (stesso testo).
 // Se il telefono ha ancora aperta una copia vecchia, prima di inviare un ordine (o tornando nell'app) si ricarica da solo.
-const APP_VER='2026-12-17g';
+const APP_VER='2026-12-17h';
 async function versioneNuova(){try{const r=await fetch('versione.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return false;const v=(await r.text()).trim();return !!v&&v.length<40&&v!==APP_VER}catch(e){return false}}
 let nascostaDa=0;document.addEventListener('visibilitychange',async()=>{
   if(document.hidden){nascostaDa=Date.now();return}
@@ -642,7 +642,7 @@ $('#f-pass').onsubmit=async e=>{
   await sb.rpc('password_cambiata');ME.cambio_password=false;log('cambio_password');avvia();
 };
 // uscita: chiede conferma, registra l'uscita e chiude la sessione anche senza rete (il carico in corso resta salvato sul telefono)
-async function esci(chiedi=true){
+async function esci(chiedi=true){HDOC=null;try{localStorage.removeItem('mc_hdoc')}catch(e){}
   if(chiedi){const inCorso=st&&ME&&(Object.keys(st.q||{}).length||(st.extra||[]).length);
     if(!confirm(inCorso?'Vuoi uscire? Il carico in corso resta salvato su questo telefono e lo ritrovi al prossimo accesso.':'Vuoi uscire dal portale?'))return}
   try{if(ME)await Promise.race([sb.from('accessi').insert({utente_id:ME.id,azione:'uscita',dispositivo:navigator.userAgent.slice(0,200)}),new Promise(r=>setTimeout(r,1500))])}catch(e){}
@@ -2783,6 +2783,11 @@ async function avvisoNovita(){
 }
 
 /* ================= HOME ================= */
+// riquadri dei documenti della Home: l'ultima versione resta in memoria (anche sul telefono), cosi' tornando in Home
+// compaiono subito e non "saltano" quando arriva l'elenco dei documenti
+let HDOC=null;try{HDOC=localStorage.getItem('mc_hdoc')}catch(e){}
+function legaHdoc(h){const fb=h.querySelector('[data-go="foto"]');if(fb)fb.onclick=()=>go('foto');
+  h.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{docCart=b.dataset.c;docDaHome=true;go('doc')})}
 async function renderHome(v){
   const righe=Object.keys(st.q).filter(k=>byId[k.split(':')[0]]).length+st.extra.length;
   v.innerHTML=`<p style="margin:4px 0 14px;font-size:18px">Ciao <b>${esc((ME.nome_stampa||ME.nome||'').toUpperCase())}</b>, cosa vuoi fare?</p>
@@ -2791,20 +2796,18 @@ async function renderHome(v){
     <button class="tile" data-go="ord"><b>I miei ordini</b><span>Ultimi 31 giorni, con PDF da condividere</span></button>
     ${ME.magazzino?`<button class="tile" data-go="mag"><b>Magazzino</b><span>Giacenze, carico da ordine, scarico</span></button>`:''}
     ${przVede()?'<button class="tile" data-go="prz"><b>Prezzi e codici</b><span>Listino esercente e codici articolo, per famiglia</span></button>':''}
-    <div id="hdoc" style="display:contents"><button class="tile" data-go="foto"><b>Foto prodotti</b><span>Per famiglia, da scaricare o condividere</span></button></div>
+    <div id="hdoc" style="display:contents">${HDOC||'<button class="tile" data-go="foto"><b>Foto prodotti</b><span>Per famiglia, da scaricare o condividere</span></button>'}</div>
     ${catAbilitato()?`<button class="tile cat" data-go="cat"><b>Crea il catalogo per il tuo cliente</b><span>Inserisci il logo del cliente, i prodotti scelti ed i suoi prezzi al pubblico: crea il PDF o un file immagine da stampare o condividere</span></button>`:''}
     ${['ufficio','admin'].includes(ME.ruolo)?'<button class="tile uff" data-go="uff"><b>Ufficio</b><span>Ordini ricevuti, account, documenti</span></button>':''}
    </div>${document.documentElement.classList.contains('natale')?'<div class="nat-aug-w"><div class="nat-aug"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#e9b93a" d="M12 2.5l2.9 6.2 6.6.8-4.900 4.6 1.3 6.6L12 17.4 6.1 20.7l1.3-6.6L2.5 9.5l6.6-.8z"/></svg>Buone feste da Magrini e Ceci</div></div>':''}${FIRMA}`;
-  v.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+  v.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));legaHdoc($('#hdoc'));
   avvisoNovita();
   try{const docs=await leggiDocumenti();const G=gruppi(docs);const h=$('#hdoc');if(!h)return;
     // "Foto prodotti" sta subito dopo la cartella dei depliant; se quella cartella non c'è, resta prima delle cartelle
     const foto='<button class="tile" data-go="foto"><b>Foto prodotti</b><span>Per famiglia, da scaricare o condividere</span></button>';
     const T=G.map(([c,ds])=>`<button class="tile doc" data-c="${esc(c)}"><b>${esc(c)}</b><span>${ds.length} ${ds.length===1?'documento':'documenti'}</span></button>`);
     const k=G.findIndex(([c])=>/d[eèé]pliant/i.test(c));if(k>=0)T.splice(k+1,0,foto);else T.unshift(foto);
-    h.innerHTML=T.join('');
-    h.querySelector('[data-go="foto"]').onclick=()=>go('foto');
-    h.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{docCart=b.dataset.c;docDaHome=true;go('doc')})}catch(e){}
+    const html=T.join('');if(html!==HDOC){HDOC=html;try{localStorage.setItem('mc_hdoc',html)}catch(e){}h.innerHTML=html;legaHdoc(h)}}catch(e){}
 }
 
 
