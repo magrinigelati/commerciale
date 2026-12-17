@@ -360,6 +360,7 @@ a.btn{text-decoration:none}
 .top.mini{padding-top:2px}
 body{overflow-anchor:none}
 @media (prefers-reduced-motion:reduce){.top .brand,.top .who{transition:none}}
+.top.snap .brand,.top.snap .who{transition:none!important} /* cambiando pagina la testata si riapre di colpo, senza far scivolare la pagina */
 #home,#esci,#tema{white-space:nowrap;flex:0 0 auto}
 #home{padding:6px 9px}
 .who input[type=date]{width:138px;padding:7px 6px;font-size:15px}
@@ -614,7 +615,7 @@ function show(id){['s-login','s-pass','s-app'].forEach(s=>$('#'+s).hidden=s!==id
 let ME=null, S=[], P=[], byId={}, MANT=[], SUBFAM=[];
 // versione del portale: a ogni pubblicazione si aggiorna QUI e nel file versione.txt (stesso testo).
 // Se il telefono ha ancora aperta una copia vecchia, prima di inviare un ordine (o tornando nell'app) si ricarica da solo.
-const APP_VER='2026-12-17h';
+const APP_VER='2026-12-17i';
 async function versioneNuova(){try{const r=await fetch('versione.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return false;const v=(await r.text()).trim();return !!v&&v.length<40&&v!==APP_VER}catch(e){return false}}
 let nascostaDa=0;document.addEventListener('visibilitychange',async()=>{
   if(document.hidden){nascostaDa=Date.now();return}
@@ -3245,7 +3246,8 @@ async function przImporta(file,v){const m=$('#pz-m');if(!file)return;const dice=
     const imp=await sb.from('impostazioni').upsert({chiave:'prezzi',valore:{aggiornato:J.aggiornato,listino:J.listino||'',righe:righe.length},aggiornato_il:new Date().toISOString()},{onConflict:'chiave'});if(imp.error)throw imp.error;
     log('prezzi_caricati',righe.length+' prezzi al '+J.aggiornato);PRZ=null;await renderPrz(v)}
   catch(e){dice('Caricamento non riuscito: '+(e.message||e)+'. I prezzi di prima sono rimasti.',1);$('#pz-file').value=''}}
-async function render(){const v=$('#view');if(typeof setMini==='function')setMini(false);MM=view==='mag'?(MAG.tab==='giac'&&MAG.gsv==='mod'?MM_GIAC:MAG.tab==='sc'&&MAG.scv==='mod'?MM_SC:MAG.tab==='car'&&MAG.ord&&MAG.carv==='mod'?MM_CAR:MAG.tab==='inv'&&MAG.inv&&MAG.invv==='mod'?MM_INV:MAG.tab==='mod'&&MAG.ordina?MM_CSO:MM_MAG):MM_ORD;document.body.classList.toggle('mordina',view==='mag'&&MAG.tab==='mod'&&!!MAG.ordina);
+async function render(){const v=$('#view');try{const tp=$('.top');tp.classList.add('snap');setMini(false);requestAnimationFrame(()=>requestAnimationFrame(()=>tp.classList.remove('snap')))}catch(e){}try{testata()}catch(e){} // titolo e ‹ Home giusti subito, senza aspettare i dati della pagina
+  MM=view==='mag'?(MAG.tab==='giac'&&MAG.gsv==='mod'?MM_GIAC:MAG.tab==='sc'&&MAG.scv==='mod'?MM_SC:MAG.tab==='car'&&MAG.ord&&MAG.carv==='mod'?MM_CAR:MAG.tab==='inv'&&MAG.inv&&MAG.invv==='mod'?MM_INV:MAG.tab==='mod'&&MAG.ordina?MM_CSO:MM_MAG):MM_ORD;document.body.classList.toggle('mordina',view==='mag'&&MAG.tab==='mod'&&!!MAG.ordina);
   if(view==='fam'){renderFam(v);bannerModifica(v);if(fam===null&&!st.mod)bannerNonInviati(v)}else if(view==='mod'){renderMod(v);bannerModifica(v)}else if(view==='sum'){renderSum(v);bannerModifica(v)}else if(view==='ord')await renderOrd(v);else if(view==='uff')await renderUff(v);else if(view==='doc')await renderDoc(v);else if(view==='home')await renderHome(v);else if(view==='foto')await renderFoto(v);else if(view==='mag')await renderMag(v);else if(view==='cat')await renderCat(v);else if(view==='prz')await renderPrz(v);testata();bar();if(view==='mod'||(view==='mag'&&magInMod()))mAltezza();instAgg()}
 sb.auth.onAuthStateChange((ev)=>{if(ev==='SIGNED_OUT')show('s-login')});
 // ---- Installa come app ----
