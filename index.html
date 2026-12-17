@@ -615,7 +615,7 @@ function show(id){['s-login','s-pass','s-app'].forEach(s=>$('#'+s).hidden=s!==id
 let ME=null, S=[], P=[], byId={}, MANT=[], SUBFAM=[];
 // versione del portale: a ogni pubblicazione si aggiorna QUI e nel file versione.txt (stesso testo).
 // Se il telefono ha ancora aperta una copia vecchia, prima di inviare un ordine (o tornando nell'app) si ricarica da solo.
-const APP_VER='2026-12-17j';
+const APP_VER='2026-12-17k';
 async function versioneNuova(){try{const r=await fetch('versione.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return false;const v=(await r.text()).trim();return !!v&&v.length<40&&v!==APP_VER}catch(e){return false}}
 let nascostaDa=0;document.addEventListener('visibilitychange',async()=>{
   if(document.hidden){nascostaDa=Date.now();return}
@@ -2141,6 +2141,7 @@ async function uffOrdini(v){
   let q=sb.from('ordini').select('*').neq('stato','bozza');
   if(uffTutti){const da=new Date();da.setDate(da.getDate()-7);q=q.gte('creato_il',da.toISOString()).order('id',{ascending:false})}else q=q.eq('data',uffData).order('id');
   const [{data:ord,error},{data:ut}]=await Promise.all([q,sb.from('utenti').select('*')]); // tutti i campi: servono anche quelli Mexal per il CSV
+  if(!v.isConnected)return; // uscito mentre caricava
   if(error){$('#ul').innerHTML='<div class="empty">Errore: '+esc(error.message)+'</div>';return}
   const U={};(ut||[]).forEach(u=>U[u.id]=u);
   if(!ord.length){$('#ul').innerHTML='<div class="empty">'+(uffTutti?'Nessun ordine negli ultimi 7 giorni.':'Nessun ordine per questo giorno.')+'</div>';return}
@@ -2237,6 +2238,7 @@ async function uffUtenti(v){
     catch(err){$('#nu-m').textContent=err.message}$('#nu-go').disabled=false};
   async function lista(){
     const [{data:us},{data:ac},{data:oo}]=await Promise.all([sb.from('utenti').select('*').order('nome'),sb.from('accessi').select('utente_id,il').eq('azione','accesso').order('il',{ascending:false}).limit(500),sb.from('ordini').select('utente_id').limit(10000)]);
+    if(!v.isConnected)return; // uscito mentre caricava
     const conOrdini=new Set((oo||[]).map(o=>o.utente_id));
     const last={};(ac||[]).forEach(a=>{if(!last[a.utente_id])last[a.utente_id]=a.il});
     $('#ulist').innerHTML=`<div class="list">${(us||[]).map(u=>`<div class="oi" style="flex-wrap:wrap"><div class="n"><b>${esc(u.nome_stampa||u.nome)}</b><small>${esc(u.username)} · ${esc(u.ruolo)}${u.cambio_password?' · password provvisoria':''} · ultimo accesso: ${last[u.id]?new Date(last[u.id]).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'}):'mai'}</small></div>
@@ -2294,7 +2296,7 @@ function mxEditor(u,dopo){const box=$('#ue'+u.id);if(!box)return;
 let mxQ='',mxF='',mxSolo=false;
 async function uffMexal(v){
   v.innerHTML='<div class="empty">Carico i codici…</div>';
-  try{await Promise.all([ccCarica(),PRZ?null:przCarica()])}catch(e){v.innerHTML='<div class="empty">Non riesco a caricare: '+esc(e.message||e)+(/codici_carico/.test(String(e.message))?'<br>Va applicata la modifica del database.':'')+'</div>';return}
+  try{await Promise.all([ccCarica(),PRZ?null:przCarica()]);if(!v.isConnected)return}catch(e){if(!v.isConnected)return;v.innerHTML='<div class="empty">Non riesco a caricare: '+esc(e.message||e)+(/codici_carico/.test(String(e.message))?'<br>Va applicata la modifica del database.':'')+'</div>';return}
   const fams=S.map((n,i)=>[String(i),n]).concat(PD.length?[['dol',DOLN]]:[]);
   v.innerHTML=`<p class="note" style="margin:0 0 6px">Codice raggruppato: il codice con cui l'articolo va caricato agli agenti con <b>carico raggruppato</b> (Account, Mexal). Vuoto = sempre separato. Per dare lo stesso codice a tutti i gusti usa <b>Applica a tutta la sezione</b>. Si salva da solo quando esci dalla casella.</p>
    <div id="mx-avv"></div>
@@ -2348,6 +2350,7 @@ async function uffCatalogo(v){
   v.innerHTML='<div class="empty">Carico il catalogo…</div>';
   await caricaFoto();
   const [{data:F0,error:e1},{data:PR0,error:e2}]=await Promise.all([sb.from('famiglie').select('*').order('ordine'),sb.from('prodotti').select('*').order('ordine')]);
+  if(!v.isConnected)return; // uscito mentre caricava
   if(e1||e2){v.innerHTML='<div class="empty">Errore: '+esc((e1||e2).message)+'</div>';return}
   const F=F0.map(f=>({...f,attiva:f.attiva!==false})),PR=PR0.map(p=>({...p,attivo:p.attivo!==false}));
   const err=m=>{alert(m)};
@@ -2654,6 +2657,7 @@ async function uffDocumenti(v){
     const g={};docs.forEach(d=>(g[d.categoria]=g[d.categoria]||[]).push(d));
     const V=Object.keys(g).sort((a,b)=>Math.min(...g[a].map(d=>d.ordine??0))-Math.min(...g[b].map(d=>d.ordine??0))||a.localeCompare(b)).map(c=>[c,g[c].sort((x,y)=>x.titolo.localeCompare(y.titolo))]);
     try{await riscrivi(V);docs=await leggiDocumenti()}catch(e){}}
+  if(!v.isConnected)return; // uscito mentre caricava
   const G=gruppi(docs), esistenti=G.map(([c])=>c);
   const opzioni=esistenti.length?esistenti:CARTELLE; // solo le cartelle che esistono davvero; le altre si creano con "Nuova cartella…"
   const ordDi=c=>{const i=esistenti.indexOf(c);return i>=0?i*1000+G[i][1].length:G.length*1000};
@@ -2834,20 +2838,20 @@ const catBozzaK=()=>'mc_catbozza_'+ME.id;
 async function renderCat(v){
   const toph=()=>{const t=$('.top');if(t)document.documentElement.style.setProperty('--toph',t.offsetHeight+'px')};toph();setTimeout(toph,300);
   if(!catAbilitato()){v.innerHTML='<div class="empty">Il catalogo cliente non è abilitato per questo account: chiedi all\'ufficio.</div>';return}
-  await caricaFoto();
+  await caricaFoto();if(!v.isConnected)return; // uscito mentre caricava: non tocco la pagina nuova
   if(CAT.passo==='ed'&&CAT.c)return catEditor(v);
   if(CAT.passo==='prod'&&CAT.c)return catScegli(v);
   if(CAT.passo==='ant'&&CAT.c)return catAnteprima(v);
   CAT.passo='lista';v.innerHTML='<div class="empty">Carico i cataloghi…</div>';
   const {data,error}=await sb.from('cataloghi').select('id,cliente,dati,aggiornato_il').eq('utente_id',ME.id).order('aggiornato_il',{ascending:false});
-  const bozza=store.get(catBozzaK(),null);
+  const bozza=store.get(catBozzaK(),null);if(!v.isConnected)return;
   if(error){v.innerHTML=`<div class="empty">${/cataloghi/.test(error.message||'')?'Funzione non ancora attiva: avvisa l\'ufficio.':'Non riesco a leggere i cataloghi. Riprova tra poco.'}</div>`;return}
   CAT.lista=data;
   v.innerHTML=`<p class="note" style="margin:0 0 12px">Crea un depliant per un cliente: scegli i prodotti, metti i prezzi se vuoi e il suo logo. Lo scarichi in PDF da stampare o in immagine da mandare su WhatsApp.</p>
    <div class="btns" style="margin:0 0 14px"><button class="btn main" id="cnew">+ Nuovo catalogo</button>${bozza?'<button class="btn" id="cbz">Riprendi la bozza non salvata</button>':''}</div>
    ${data.length?`<div class="lbl">I miei cataloghi</div><div class="list">${data.map(c=>`<div class="oi"><div class="n"><b>${esc(c.cliente)}</b><small>${esc(c.dati.titolo||'')} · ${(c.dati.voci||[]).length} prodotti · ${c.dati.orient==='o'?'orizzontale':'verticale'} · ${c.dati.prezzi?'con prezzi':'senza prezzi'} · aggiornato ${new Date(c.aggiornato_il).toLocaleDateString('it-IT')}</small></div><button class="btn" data-ca="${c.id}">Apri</button><button class="btn del" data-cd="${c.id}">Elimina</button></div>`).join('')}</div>`:'<div class="empty">Nessun catalogo ancora.</div>'}`;
-  $('#cnew').onclick=()=>{CAT.c=catNuovo();CAT.sporco=false;catVai('ed')};
-  if(bozza)$('#cbz').onclick=()=>{CAT.c=bozza;CAT.sporco=true;catVai('ed')};
+  v.querySelector('#cnew').onclick=()=>{CAT.c=catNuovo();CAT.sporco=false;catVai('ed')};
+  if(bozza)v.querySelector('#cbz').onclick=()=>{CAT.c=bozza;CAT.sporco=true;catVai('ed')};
   v.querySelectorAll('[data-ca]').forEach(b=>b.onclick=async()=>{b.disabled=true;const {data:c,error}=await sb.from('cataloghi').select('*').eq('id',b.dataset.ca).single();b.disabled=false;
     if(error)return alert('Non riesco ad aprirlo: '+error.message);c.dati={...catNuovo().dati,...c.dati};CAT.c=c;CAT.sporco=false;catVai('ed')});
   v.querySelectorAll('[data-cd]').forEach(b=>{let pronto=false;b.onclick=async()=>{
