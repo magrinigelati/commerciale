@@ -614,7 +614,7 @@ function show(id){['s-login','s-pass','s-app'].forEach(s=>$('#'+s).hidden=s!==id
 let ME=null, S=[], P=[], byId={}, MANT=[], SUBFAM=[];
 // versione del portale: a ogni pubblicazione si aggiorna QUI e nel file versione.txt (stesso testo).
 // Se il telefono ha ancora aperta una copia vecchia, prima di inviare un ordine (o tornando nell'app) si ricarica da solo.
-const APP_VER='2026-12-17f';
+const APP_VER='2026-12-17g';
 async function versioneNuova(){try{const r=await fetch('versione.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return false;const v=(await r.text()).trim();return !!v&&v.length<40&&v!==APP_VER}catch(e){return false}}
 let nascostaDa=0;document.addEventListener('visibilitychange',async()=>{
   if(document.hidden){nascostaDa=Date.now();return}
@@ -777,11 +777,14 @@ $('#home').onclick=()=>{docCart=null;go('home')};
 // navigazione: ogni passaggio entra nella cronologia del telefono, cosi' lo swipe indietro torna alla schermata precedente
 function snap(){return {mc:1,view,fam,sub,docCart,docDaHome,uffTab,catFam,fotoFam,magTab:MAG.tab,catPasso:CAT.passo}}
 function nav(){try{history.pushState(snap(),'')}catch(e){}}
+// lo scorrimento lo gestisce il portale: tornando indietro il telefono non deve rimettere la pagina a meta' (Home "scomposta")
+try{if('scrollRestoration' in history)history.scrollRestoration='manual'}catch(e){}
+function inCima(){window.scrollTo(0,0);try{setMini(false)}catch(e){}requestAnimationFrame(()=>window.scrollTo(0,0))}
 function indietro(){if(history.state&&history.state.mc&&history.length>1)history.back();else go('home')}
 window.addEventListener('popstate',e=>{const s=e.state;if(!s||!s.mc||!ME||$('#s-app').hidden)return;
   view=s.view;fam=s.fam;sub=s.sub;docCart=s.docCart;docDaHome=s.docDaHome;uffTab=s.uffTab;catFam=s.catFam??null;fotoFam=s.fotoFam??null;if(s.magTab)MAG.tab=s.magTab;if(s.view==='cat'){CAT.passo=CAT.c?(s.catPasso||'lista'):'lista';if(CAT.passo==='lista')CAT.c=null}
-  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===view));render();window.scrollTo(0,0)});
-function go(v){if(v==='mag')MAG.ordina=false;view=v;if(v==='cat'){CAT.passo='lista';CAT.c=null}if(v!=='fam'){fam=null;sub=null}if(v!=='foto')fotoFam=null;document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));nav();render();window.scrollTo(0,0)}
+  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===view));render();inCima()});
+function go(v){if(v==='mag')MAG.ordina=false;view=v;if(v==='cat'){CAT.passo='lista';CAT.c=null}if(v!=='fam'){fam=null;sub=null}if(v!=='foto')fotoFam=null;document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));nav();render();inCima()}
 
 /* ================= RIGHE PRODOTTO ================= */
 function rowHtml(p,showSec,o,mg){
@@ -863,8 +866,8 @@ function renderFam(v){
     $('#bk').onclick=indietro;
     // le quantita' sono gia' nel carico: il pulsante conferma e riporta all'elenco delle famiglie
     if($('#agg'))$('#agg').onclick=()=>{const n=list.reduce((t,p)=>t+(p[6].some((_,vi)=>qOf(p[0],vi))?1:0),0);
-      fam=null;sub=null;nav();render();window.scrollTo(0,0);avviso(n?`${n} ${n===1?'prodotto':'prodotti'} di questa famiglia nel carico`:'Nessun prodotto aggiunto da questa famiglia')};
-    v.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>{sub=+b.dataset.sub;nav();render();window.scrollTo(0,0)});
+      fam=null;sub=null;nav();render();inCima();avviso(n?`${n} ${n===1?'prodotto':'prodotti'} di questa famiglia nel carico`:'Nessun prodotto aggiunto da questa famiglia')};
+    v.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>{sub=+b.dataset.sub;nav();render();inCima()});
     bindMant(v);bindRows(v);return;
   }
   v.innerHTML=`<input class="search" id="cerca" type="search" placeholder="Cerca prodotto: es. fragola, kinder, cono…" value="${esc(query)}" autocomplete="off"><div id="res"></div>`;
@@ -880,7 +883,7 @@ function drawRes(){
    `<div class="lbl">Famiglie</div><div class="fams">${S.map((s,i)=>{const c=famCount(i),n=P.filter(p=>p[1]===i).length;
      return `<button class="fam${c?' has':''}" data-f="${i}"><b>${esc(s)}</b>${famNov(s)?'<i class="fnov">Novità</i>':''}<span>${c?c+' nel carico · ':''}${n} prodotti</span></button>`}).join('')}${PD.length?(()=>{const c=famCount('dol');return `<button class="fam dolc${c?' has':''}" data-f="dol"><b>${esc(DOLN)}</b><span>${c?c+' nel carico · ':''}${PD.length} prodotti · foglio di carico a parte</span></button>`})():''}</div>`;
   if(nCarico()&&!st.mod){r.insertAdjacentHTML('beforeend','<div id="svbox" style="margin-top:22px"></div>');svuotaBox($('#svbox'))}
-  r.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{fam=b.dataset.f==='rec'?'rec':b.dataset.f==='dol'?'dol':+b.dataset.f;sub=null;nav();render();window.scrollTo(0,0)});
+  r.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{fam=b.dataset.f==='rec'?'rec':b.dataset.f==='dol'?'dol':+b.dataset.f;sub=null;nav();render();inCima()});
   const ot=$('#ottim');if(ot)ot.onclick=async()=>{ot.disabled=true;try{if(!MAG.G._ok){await magCarica();MAG.G._ok=1}if(!MAG._loaded){magLoad();MAG._loaded=1}await bozzaDaScorte()}catch(e){alert('Non riesco a leggere il magazzino: '+(e.message||e))}finally{ot.disabled=false}};
 }
 
@@ -1382,7 +1385,7 @@ function renderInv(v){
 const MTABS=[['giac','Giacenza'],['mod','Carico/Scarico'],['car','Carico ordine'],['sc','Scorta ideale'],['mov','Movimenti'],['inv','Inventario']];
 function magTabs(mt){if(!ME||!ME.magazzino){mt.hidden=true;return}
   mt.innerHTML=MTABS.map(([k,l])=>`<button role="tab" data-mt="${k}" aria-selected="${MAG.tab===k}">${l}</button>`).join('');
-  mt.querySelectorAll('[data-mt]').forEach(b=>b.onclick=()=>{MAG.tab=b.dataset.mt;nav();render();window.scrollTo(0,0)})}
+  mt.querySelectorAll('[data-mt]').forEach(b=>b.onclick=()=>{MAG.tab=b.dataset.mt;nav();render();inCima()})}
 async function renderMag(v){
   if(!ME.magazzino){v.innerHTML='<div class="empty">Il magazzino non è abilitato per questo account: chiedi all\'ufficio.</div>';return}
   if(!MAG.G._ok){try{await magCarica();MAG.G._ok=1}catch(e){v.innerHTML='<div class="empty">Non riesco a leggere il magazzino. Riprova tra poco.</div>';return}}
@@ -1713,7 +1716,7 @@ function svuotaBox(box){
   $('#svgo').onclick=()=>{const n=nCarico();
     box.innerHTML=`<div class="card svconf"><h3 style="margin-top:0">Svuotare l'ordine?</h3><p class="note" style="margin:0 0 12px">Togli dal carico ${n} ${n===1?'prodotto':'prodotti'}, con note e orario di carico. Non si può annullare.</p><div class="btns"><button class="btn rosso" id="svsi">Sì, svuota l'ordine</button><button class="btn" id="svno">Annulla</button></div></div>`;
     $('#svno').onclick=()=>svuotaBox(box);
-    $('#svsi').onclick=()=>{st.q={};st.u={};st.d={};st.extra=[];st.nota='';st.quando='';save();fam=null;sub=null;query='';view='fam';render();window.scrollTo(0,0);avviso('Ordine svuotato: puoi ricominciare da capo')}}}
+    $('#svsi').onclick=()=>{st.q={};st.u={};st.d={};st.extra=[];st.nota='';st.quando='';save();fam=null;sub=null;query='';view='fam';render();inCima();avviso('Ordine svuotato: puoi ricominciare da capo')}}}
 // anteprima del PDF nel riepilogo: le due pagine in piccolo, al tocco si apre il PDF intero
 function oBozza(){return {id:st.mod?st.mod.numero:'bozza',numero:st.mod?st.mod.numero:null,data:st.data,righe:righeCarico(),extra:st.extra||[],note:st.nota||null,quando:st.quando||null,versione:st.mod?2:1,modificato_il:st.mod?new Date().toISOString():null}}
 let PDFJS=null,ANTE={},anteSeq=0;
@@ -1835,7 +1838,7 @@ async function modificaOrdine(o){
   if(!st.mod&&(Object.keys(st.q).length||st.extra.length))store.set(DKEY()+'_sospesa',st);
   const q={},u={},dd={};(o.righe||[]).forEach(r=>{if(byId[r.p]){q[r.p+':'+r.v]=r.q;if(r.u&&r.u!=='ct')u[r.p]=r.u;if(r.d)dd[r.p]=r.d}});
   st={q,u,d:dd,extra:JSON.parse(JSON.stringify(o.extra||[])),data:o.data,nota:o.note||'',quando:o.quando||'',mod:{id:o.id,numero:NUM(o),scade:scadenzaMod(o)}};save();
-  fam=null;sub=null;view='fam';nav();document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v==='fam'));render();window.scrollTo(0,0);
+  fam=null;sub=null;view='fam';nav();document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v==='fam'));render();inCima();
 }
 function chiudiModifica(){const sosp=store.get(DKEY()+'_sospesa',null);try{localStorage.removeItem(DKEY()+'_sospesa')}catch(e){}st=sosp||{q:{},u:{},d:{},extra:[],data:oggi(),nota:''};delete st.mod;save();pulisciNonOrd()}
 async function inviaModifica(m){
@@ -2843,7 +2846,7 @@ async function renderCat(v){
     const c=data.find(x=>x.id==b.dataset.cd);if(!(await mChiedi({t:'Eliminare il catalogo di '+c.cliente+'?',s:'Non si può recuperare.',ok:'Sì, elimina'})))return;
     const {error}=await sb.from('cataloghi').delete().eq('id',c.id);if(error)return alert(error.message);renderCat(v)}});
 }
-function catVai(p){CAT.passo=p;CAT.uscite=null;nav();render();window.scrollTo(0,0)}
+function catVai(p){CAT.passo=p;CAT.uscite=null;nav();render();inCima()}
 function catTocca(){CAT.sporco=true;CAT.uscite=null;store.set(catBozzaK(),CAT.c);if(CAT.passo==='ed'){clearTimeout(catMiniT);catMiniT=setTimeout(catMini,600)}}
 // anteprima piccola della prima pagina, sempre visibile mentre si scelgono stile, colori, logo e prodotti
 let catMiniT=null,catMiniN=0;
@@ -3159,7 +3162,7 @@ async function bannerNonInviati(v){
     d.innerHTML=`<h3 style="margin:0 0 6px;color:#c8102e">Attenzione: ${rows.length===1?'un ordine precedente non è arrivato':'alcuni ordini precedenti non sono arrivati'} in ufficio</h3>
       <p style="margin:0 0 10px">${el}: c'è stato un intoppo durante l'invio. Vai su <b>I miei ordini</b>, apri l'ordine con <b>NON inviato</b> e premi <b>Riprova a inviare la mail</b>.</p>
       <button class="btn main" type="button">Vai a I miei ordini</button>`;
-    d.querySelector('button').onclick=()=>{nonInvCache.t=0;view='ord';nav();document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v==='ord'));render();window.scrollTo(0,0)};
+    d.querySelector('button').onclick=()=>{nonInvCache.t=0;view='ord';nav();document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v==='ord'));render();inCima()};
     v.prepend(d)}catch(e){}}
 /* ================= PREZZI E CODICI ================= */
 // Prezzi: tabella "prezzi" (codice articolo -> prezzo), visibile solo ad agenti, padroncini e ufficio. Li prepara Claude dagli export di Mexal
