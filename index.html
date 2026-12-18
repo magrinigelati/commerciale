@@ -615,7 +615,7 @@ function show(id){['s-login','s-pass','s-app'].forEach(s=>$('#'+s).hidden=s!==id
 let ME=null, S=[], P=[], byId={}, MANT=[], SUBFAM=[];
 // versione del portale: a ogni pubblicazione si aggiorna QUI e nel file versione.txt (stesso testo).
 // Se il telefono ha ancora aperta una copia vecchia, prima di inviare un ordine (o tornando nell'app) si ricarica da solo.
-const APP_VER='2026-12-17k';
+const APP_VER='2026-12-18a';
 async function versioneNuova(){try{const r=await fetch('versione.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return false;const v=(await r.text()).trim();return !!v&&v.length<40&&v!==APP_VER}catch(e){return false}}
 let nascostaDa=0;document.addEventListener('visibilitychange',async()=>{
   if(document.hidden){nascostaDa=Date.now();return}
@@ -2447,7 +2447,7 @@ async function uffCatalogo(v){
 let fotoFam=null,FOTO=null,fotoQ='';
 const SITO='https://www.magrinigelati.it/';
 const nk=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
-async function caricaFoto(){if(FOTO)return FOTO;try{FOTO=await fetch('foto.json?v=7').then(r=>r.json())}catch(e){FOTO={prodotti:{},sezioni:{}}}return FOTO}
+async function caricaFoto(){if(FOTO)return FOTO;try{FOTO=await fetch('foto.json?v=8').then(r=>r.json())}catch(e){FOTO={prodotti:{},sezioni:{}}}return FOTO}
 // foto di un prodotto: prima quella caricata dall'ufficio, poi quella del sito abbinata per nome
 function fotoDi(p){const px=byIdX[p[0]];if(px&&px.foto)return {img:px.foto,nome:p[2],propria:true};
   const e=FOTO.prodotti[nk(p[2])+'@'+nk(p[7])]||FOTO.prodotti[nk(p[2])];return e?{...e,img:SITO+e.img,thumb:SITO+e.img.replace(/\.webp$/,'-t.webp')}:null}
