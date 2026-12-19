@@ -616,7 +616,7 @@ function show(id){['s-login','s-pass','s-app'].forEach(s=>$('#'+s).hidden=s!==id
 let ME=null, S=[], P=[], byId={}, MANT=[], SUBFAM=[];
 // versione del portale: a ogni pubblicazione si aggiorna QUI e nel file versione.txt (stesso testo).
 // Se il telefono ha ancora aperta una copia vecchia, prima di inviare un ordine (o tornando nell'app) si ricarica da solo.
-const APP_VER='2026-12-19d';
+const APP_VER='2026-12-19e';
 async function versioneNuova(){try{const r=await fetch('versione.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return false;const v=(await r.text()).trim();return !!v&&v.length<40&&v!==APP_VER}catch(e){return false}}
 let nascostaDa=0;document.addEventListener('visibilitychange',async()=>{
   if(document.hidden){nascostaDa=Date.now();return}
@@ -1401,6 +1401,7 @@ function magTabs(mt){if(!ME||!ME.magazzino){mt.hidden=true;return}
 async function renderMag(v){
   if(!ME.magazzino){v.innerHTML='<div class="empty">Il magazzino non è abilitato per questo account: chiedi all\'ufficio.</div>';return}
   if(!MAG.G._ok){try{await magCarica();MAG.G._ok=1}catch(e){v.innerHTML='<div class="empty">Non riesco a leggere il magazzino. Riprova tra poco.</div>';return}}
+  if(!v.isConnected)return; // si e' cambiata pagina mentre caricava: niente da disegnare
   if(!MAG._loaded){magLoad();MAG._loaded=1}
   const T=[['giac','Giacenza'],['mod','Carico/Scarico'],['car','Carico ordine'],['sc','Scorta ideale'],['mov','Movimenti'],['inv','Inventario']];
   v.innerHTML=`<div id="mv"></div>`;
@@ -3221,6 +3222,7 @@ async function renderPrz(v){
   if(!przVede()){v.innerHTML='<div class="empty">Questa sezione non è disponibile per il tuo account.</div>';return}
   const uff=['ufficio','admin'].includes(ME.ruolo);
   if(!PRZ){v.innerHTML='<div class="empty">Carico i prezzi…</div>';try{await przCarica()}catch(e){v.innerHTML='<div class="empty">Non riesco a caricare i prezzi: '+esc(e.message||e)+'</div>';return}}
+  if(!v.isConnected)return; // si e' cambiata pagina mentre caricava: niente da disegnare
   const fams=S.map((n,i)=>[i,n]).concat(PD.length?[['dol',DOLN]]:[]);
   const agg=PRZ_INFO&&PRZ_INFO.aggiornato?dataIt(PRZ_INFO.aggiornato):null;
   v.innerHTML=`<p class="note" style="margin:0 0 6px">Prezzi di listino esercente, <b>IVA esclusa</b>, al cartone o alla confezione salvo dove è scritto "al kg". Restano valide le condizioni particolari dei singoli clienti.${agg?' Aggiornati al <b>'+agg+'</b>.':''}</p>
