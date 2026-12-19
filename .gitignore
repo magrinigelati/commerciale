@@ -5,3 +5,6 @@
 *.csv
 config*.txt
 .env
+
+# prove automatiche: tenute fuori da GitHub (stanno nei file del progetto)
+prove/
