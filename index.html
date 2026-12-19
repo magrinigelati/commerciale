@@ -615,7 +615,7 @@ function show(id){['s-login','s-pass','s-app'].forEach(s=>$('#'+s).hidden=s!==id
 let ME=null, S=[], P=[], byId={}, MANT=[], SUBFAM=[];
 // versione del portale: a ogni pubblicazione si aggiorna QUI e nel file versione.txt (stesso testo).
 // Se il telefono ha ancora aperta una copia vecchia, prima di inviare un ordine (o tornando nell'app) si ricarica da solo.
-const APP_VER='2026-12-18a';
+const APP_VER='2026-12-19a';
 async function versioneNuova(){try{const r=await fetch('versione.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return false;const v=(await r.text()).trim();return !!v&&v.length<40&&v!==APP_VER}catch(e){return false}}
 let nascostaDa=0;document.addEventListener('visibilitychange',async()=>{
   if(document.hidden){nascostaDa=Date.now();return}
@@ -783,7 +783,12 @@ let POPHOME=0; // ‹ Home: si torna indietro fino alla Home iniziale; la Home e
 try{if('scrollRestoration' in history)history.scrollRestoration='manual'}catch(e){}
 function inCima(){window.scrollTo(0,0);try{setMini(false)}catch(e){}requestAnimationFrame(()=>window.scrollTo(0,0))}
 function indietro(){if(history.state&&history.state.mc&&history.length>1)history.back();else go('home')}
-window.addEventListener('popstate',e=>{const s=e.state;if(!s||!s.mc||!ME||$('#s-app').hidden)return;
+// finestre sopra la pagina (foto, documento, anteprima catalogo): il gesto Indietro le chiude come il pulsante Chiudi
+let OVC=null;
+function ovApri(f){if(OVC){OVC();OVC=f;return}OVC=f;try{history.pushState(Object.assign({},history.state||{},{ov:1}),'')}catch(e){}}
+function ovChiudi(){if(!OVC)return;if(history.state&&history.state.ov)history.back();else{const f=OVC;OVC=null;f()}}
+window.addEventListener('popstate',e=>{if(OVC){const f=OVC;OVC=null;f();return}
+  const s=e.state;if(!s||!s.mc||!ME||$('#s-app').hidden)return;
   if(POPHOME&&Date.now()-POPHOME<3000){POPHOME=0;if(s.view!=='home')try{history.replaceState(Object.assign({},s,{view:'home'}),'')}catch(e){}return}POPHOME=0;
   if(s.view==='home'){view='home';fam=null;sub=null;docCart=null;fotoFam=null; // tornando alla Home non si ripristinano vecchie impostazioni delle altre pagine
     document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected','false'));render();inCima();return}
@@ -2500,7 +2505,7 @@ function apriFoto(f,titolo){
   d.innerHTML=`<div class="fv-top"><b>${esc(titolo)}</b><button class="who-x" id="fv-x">Chiudi</button></div><div class="fv-img"><img src="${esc(f.img)}" alt="${esc(titolo)}"></div>
    <div class="fv-bar"><button class="btn main" id="fv-dl">Scarica</button><button class="btn" id="fv-sh">Condividi</button></div><div class="msg" id="fv-m" style="text-align:center"></div>`;
   document.body.appendChild(d);document.body.style.overflow='hidden';
-  const chiudi=()=>{d.remove();document.body.style.overflow=''};$('#fv-x').onclick=chiudi;d.onclick=e=>{if(e.target===d)chiudi()};
+  const chiudi=()=>{d.remove();document.body.style.overflow=''};ovApri(chiudi);$('#fv-x').onclick=ovChiudi;d.onclick=e=>{if(e.target===d)ovChiudi()};
   const nomeFile=slug(titolo)+'.jpg';
   async function jpg(){const r=await fetch(f.img);if(!r.ok)throw new Error('foto non raggiungibile');const bm=await createImageBitmap(await r.blob());const c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(bm,0,0);return new Promise(res=>c.toBlob(res,'image/jpeg',.9))}
   $('#fv-dl').onclick=async()=>{const m=$('#fv-m');try{m.textContent='Preparo la foto…';const b=await prep;const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nomeFile;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},3000);m.className='msg';m.textContent='';msgScaricato(nomeFile)}catch(e){m.className='msg err';m.textContent='Non riesco a scaricare la foto ('+(e.message||e)+')'}};
@@ -2589,7 +2594,7 @@ function apriDocVista(d){
     <div class="fv-bar"><button class="btn main" id="dv-dl">Scarica</button><button class="btn" id="dv-sh">Condividi</button></div>`;
   document.body.appendChild(el);document.body.style.overflow='hidden';
   let aperto=true,doc=null,oss=null;const chiudi=()=>{aperto=false;if(oss)oss.disconnect();try{if(doc)doc.destroy()}catch(e){}el.remove();document.body.style.overflow=''};
-  $('#dv-x').onclick=chiudi;$('#dv-dl').onclick=e=>scaricaDoc(d,e.currentTarget);$('#dv-sh').onclick=e=>condividiDoc(d,e.currentTarget);
+  ovApri(chiudi);$('#dv-x').onclick=ovChiudi;$('#dv-dl').onclick=e=>scaricaDoc(d,e.currentTarget);$('#dv-sh').onclick=e=>condividiDoc(d,e.currentTarget);
   const b=$('#dv-b'),errore=m=>{if(aperto)b.innerHTML=`<div class="dv-att">Non riesco a mostrare il documento qui (${esc(m)}).<br>Puoi comunque scaricarlo o condividerlo con i pulsanti in basso.</div>`};
   if(!pdf){b.innerHTML=`<img class="dv-img" src="${esc(d.url)}" alt="${esc(d.titolo)}">`;prendiDoc(d).catch(()=>{});return}
   (async()=>{try{
@@ -2937,7 +2942,7 @@ function catEditor(v){const c=CAT.c,d=c.dati;
   voci();catMini();
   $('#cprev').onclick=async()=>{if(!CAT.grande)return;const o=document.createElement('div');o.className='cpbig';
     const chiudi=`<button type="button" class="btn main">‹ Torna indietro e continua a creare</button>`;
-    o.onclick=e=>{if(e.target===o||e.target.tagName==='BUTTON')o.remove()};
+    ovApri(()=>o.remove());o.onclick=e=>{if(e.target===o||e.target.tagName==='BUTTON')ovChiudi()};
     if((CAT.npag||1)<2){o.innerHTML=`<img src="${CAT.grande.toDataURL('image/jpeg',.85)}" alt="Anteprima della prima pagina">${chiudi}`;document.body.appendChild(o);return}
     // più pagine: si preparano al tocco (le foto delle pagine successive) e si scorrono una sotto l'altra
     o.classList.add('molte');o.innerHTML=`${chiudi}<div class="msg" style="color:#fff">Preparo le pagine…</div>`;document.body.appendChild(o);
