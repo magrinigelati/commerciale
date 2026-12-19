@@ -26,7 +26,7 @@
 <meta property="og:locale" content="it_IT">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=Caveat:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=Caveat:wght@500;700&family=Dancing+Script:wght@600&display=swap">
 <style>
 
 /* Layout: app a una colonna da telefono, barra in alto con i tre modi (Famiglie, Detta, Riepilogo) e barra fissa in basso con il conteggio del carico */
@@ -506,6 +506,7 @@ body.medit .mwrap .mtool .note{display:none}
 .firma a{color:inherit;text-decoration:none}.firma a:hover,.firma a:focus-visible{text-decoration:underline;opacity:1}
 .nat-aug{display:inline-flex;align-items:center;gap:8px;margin:0;padding:6px 12px;border-radius:999px;background:#fff;border:1px solid #ecd3d2;color:#c81d2b;font-weight:600;font-size:14px}
 .nat-aug svg{width:18px;height:18px;flex:0 0 auto}
+.nat-aug{font-family:'Dancing Script',cursive;font-weight:600;font-size:21px;line-height:1.1;padding:5px 16px 6px} /* auguri in corsivo, leggibile */
 :root.natale[data-theme="dark"]{--bg:#0c1428;--surface:#152040;--ink:#e8edfa;--muted:#9aa8cc;--line:#24325a;--ice:#1c2a52;--accent:#f2b705;--accent-ink:#14213d;--head:#16295e;--tab-on:#f6c84c}
 :root.natale[data-theme="dark"] .top{background:radial-gradient(1.4px 1.4px at 8% 30%,#fff 60%,transparent),radial-gradient(1.2px 1.2px at 22% 70%,#fff 60%,transparent),radial-gradient(1.6px 1.6px at 37% 22%,#ffe9a8 60%,transparent),radial-gradient(1px 1px at 49% 58%,#fff 60%,transparent),radial-gradient(1.4px 1.4px at 63% 34%,#fff 60%,transparent),radial-gradient(1.1px 1.1px at 74% 76%,#fff 60%,transparent),radial-gradient(1.5px 1.5px at 86% 26%,#ffe9a8 60%,transparent),radial-gradient(1px 1px at 94% 62%,#fff 60%,transparent),var(--head)}
 :root.natale[data-theme="dark"] .top::after{display:none}
@@ -615,7 +616,7 @@ function show(id){['s-login','s-pass','s-app'].forEach(s=>$('#'+s).hidden=s!==id
 let ME=null, S=[], P=[], byId={}, MANT=[], SUBFAM=[];
 // versione del portale: a ogni pubblicazione si aggiorna QUI e nel file versione.txt (stesso testo).
 // Se il telefono ha ancora aperta una copia vecchia, prima di inviare un ordine (o tornando nell'app) si ricarica da solo.
-const APP_VER='2026-12-19a';
+const APP_VER='2026-12-19b';
 async function versioneNuova(){try{const r=await fetch('versione.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return false;const v=(await r.text()).trim();return !!v&&v.length<40&&v!==APP_VER}catch(e){return false}}
 let nascostaDa=0;document.addEventListener('visibilitychange',async()=>{
   if(document.hidden){nascostaDa=Date.now();return}
