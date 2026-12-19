@@ -503,7 +503,7 @@ body.medit .mwrap .mtool .note{display:none}
 @media (prefers-color-scheme:dark){:root.natale:not([data-theme="light"]) .tile:not(.big):not(.uff){border:1px solid var(--line);box-shadow:none}}
 .nat-aug-w{text-align:center;margin:22px 0 4px}
 .firma{text-align:center;margin:26px 0 6px;font-size:12px;color:var(--muted);opacity:.6;letter-spacing:.02em}
-.firma a{color:inherit;text-decoration:none}.firma a:hover,.firma a:focus-visible{text-decoration:underline;opacity:1}
+.firma a{color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px;text-decoration-color:currentColor}.firma a:hover,.firma a:focus-visible{text-decoration:underline;opacity:1}
 .nat-aug{display:inline-flex;align-items:center;gap:8px;margin:0;padding:6px 12px;border-radius:999px;background:#fff;border:1px solid #ecd3d2;color:#c81d2b;font-weight:600;font-size:14px}
 .nat-aug svg{width:18px;height:18px;flex:0 0 auto}
 .nat-aug{font-family:'Dancing Script',cursive;font-weight:600;font-size:21px;line-height:1.1;padding:5px 16px 6px} /* auguri in corsivo, leggibile */
@@ -616,7 +616,7 @@ function show(id){['s-login','s-pass','s-app'].forEach(s=>$('#'+s).hidden=s!==id
 let ME=null, S=[], P=[], byId={}, MANT=[], SUBFAM=[];
 // versione del portale: a ogni pubblicazione si aggiorna QUI e nel file versione.txt (stesso testo).
 // Se il telefono ha ancora aperta una copia vecchia, prima di inviare un ordine (o tornando nell'app) si ricarica da solo.
-const APP_VER='2026-12-19b';
+const APP_VER='2026-12-19c';
 async function versioneNuova(){try{const r=await fetch('versione.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return false;const v=(await r.text()).trim();return !!v&&v.length<40&&v!==APP_VER}catch(e){return false}}
 let nascostaDa=0;document.addEventListener('visibilitychange',async()=>{
   if(document.hidden){nascostaDa=Date.now();return}
