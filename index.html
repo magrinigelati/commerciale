@@ -502,6 +502,7 @@ body.medit .mwrap .mtool .note{display:none}
 :root.natale:not([data-theme="dark"]) .tile:not(.big):not(.uff){border:2px solid #d1202f;box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 4.5px #e8b931}
 @media (prefers-color-scheme:dark){:root.natale:not([data-theme="light"]) .tile:not(.big):not(.uff){border:1px solid var(--line);box-shadow:none}}
 .nat-aug-w{text-align:center;margin:22px 0 4px}
+/* dati aziendali sempre in fondo, anche se la pagina è corta */body:has(.vw>.dati),body:has(#s-login:not([hidden])){padding-bottom:0}#s-app:not([hidden]):has(.vw>.dati){min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}#s-app:has(.vw>.dati)>#view{flex:1 0 auto;width:100%;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr);padding-bottom:0}body.hasinst #s-app:has(.vw>.dati)>#view{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}.screen:has(>.dati){min-height:100vh;min-height:100dvh;box-sizing:border-box;padding-bottom:0}.dati{position:sticky;top:100vh}
 .dati{margin:26px auto 0;padding:0 14px 22px;max-width:640px;text-align:center;font-size:13px;line-height:1.45;color:var(--muted);overflow-wrap:anywhere}.dati span{display:block}.dati a{position:relative;color:inherit;text-decoration:none}.dati a::after{content:"";position:absolute;inset:-6px -16px -14px}
 .nat-aug{display:inline-flex;align-items:center;gap:8px;margin:0;padding:6px 12px;border-radius:999px;background:#fff;border:1px solid #ecd3d2;color:#c81d2b;font-weight:600;font-size:14px}
 .nat-aug svg{width:18px;height:18px;flex:0 0 auto}
@@ -629,7 +630,7 @@ function show(id){['s-login','s-pass','s-app'].forEach(s=>$('#'+s).hidden=s!==id
 let ME=null, S=[], P=[], byId={}, MANT=[], SUBFAM=[];
 // versione del portale: a ogni pubblicazione si aggiorna QUI e nel file versione.txt (stesso testo).
 // Se il telefono ha ancora aperta una copia vecchia, prima di inviare un ordine (o tornando nell'app) si ricarica da solo.
-const APP_VER='2026-12-23f';
+const APP_VER='2026-12-23g';
 async function versioneNuova(){try{const r=await fetch('versione.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return false;const v=(await r.text()).trim();return !!v&&v.length<40&&v!==APP_VER}catch(e){return false}}
 let nascostaDa=0;document.addEventListener('visibilitychange',async()=>{
   if(document.hidden){nascostaDa=Date.now();return}
