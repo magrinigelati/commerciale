@@ -502,7 +502,7 @@ body.medit .mwrap .mtool .note{display:none}
 :root.natale:not([data-theme="dark"]) .tile:not(.big):not(.uff){border:2px solid #d1202f;box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 4.5px #e8b931}
 @media (prefers-color-scheme:dark){:root.natale:not([data-theme="light"]) .tile:not(.big):not(.uff){border:1px solid var(--line);box-shadow:none}}
 .nat-aug-w{text-align:center;margin:22px 0 4px}
-.dati{margin:26px auto 0;padding:0 14px 22px;max-width:640px;text-align:center;font-size:13px;line-height:1.6;color:var(--muted);overflow-wrap:anywhere}.dati span{display:block;margin-top:8px}.dati a{display:inline-block;margin-top:4px;padding:8px 12px;color:inherit;text-decoration:none}
+.dati{margin:26px auto 0;padding:0 14px 22px;max-width:640px;text-align:center;font-size:13px;line-height:1.45;color:var(--muted);overflow-wrap:anywhere}.dati span{display:block}.dati a{position:relative;color:inherit;text-decoration:none}.dati a::after{content:"";position:absolute;inset:-6px -16px -14px}
 .nat-aug{display:inline-flex;align-items:center;gap:8px;margin:0;padding:6px 12px;border-radius:999px;background:#fff;border:1px solid #ecd3d2;color:#c81d2b;font-weight:600;font-size:14px}
 .nat-aug svg{width:18px;height:18px;flex:0 0 auto}
 .nat-aug{font-family:'Dancing Script',cursive;font-weight:600;font-size:21px;line-height:1.1;padding:5px 16px 6px} /* auguri in corsivo, leggibile */
@@ -629,7 +629,7 @@ function show(id){['s-login','s-pass','s-app'].forEach(s=>$('#'+s).hidden=s!==id
 let ME=null, S=[], P=[], byId={}, MANT=[], SUBFAM=[];
 // versione del portale: a ogni pubblicazione si aggiorna QUI e nel file versione.txt (stesso testo).
 // Se il telefono ha ancora aperta una copia vecchia, prima di inviare un ordine (o tornando nell'app) si ricarica da solo.
-const APP_VER='2026-12-23e';
+const APP_VER='2026-12-23f';
 async function versioneNuova(){try{const r=await fetch('versione.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return false;const v=(await r.text()).trim();return !!v&&v.length<40&&v!==APP_VER}catch(e){return false}}
 let nascostaDa=0;document.addEventListener('visibilitychange',async()=>{
   if(document.hidden){nascostaDa=Date.now();return}
