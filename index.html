@@ -544,7 +544,7 @@ body.medit .mwrap .mtool .note{display:none}
 <script>
 /* Privacy e cookie: si apre sopra il portale, senza uscirne. "Torna al portale" e il tasto indietro del telefono la chiudono e si resta dov'eri */
 (function(){let P=null;
-document.addEventListener('click',function(e){const a=e.target.closest&&e.target.closest('.dati a[href*="privacy-portali"]');if(!a||P||e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();e.stopPropagation();
+document.addEventListener('click',function(e){const a=e.target.closest&&e.target.closest('.dati a[href*="/privacy-"]');if(!a||P||e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();e.stopPropagation();
   // la pagina prende i colori del portale: tema chiaro, scuro o delle feste
   const S=getComputedStyle(document.documentElement),v=function(){for(const n of arguments){const x=S.getPropertyValue('--'+n).trim();if(x)return x}return ''},testa=document.querySelector('header.top,header.band'),capo=v('head','band'),
    sf=testa?getComputedStyle(testa).backgroundImage:'none',fondo=S.colorScheme==='dark'?v('bg'):'color-mix(in srgb,'+v('acc','accent')+' 12%,'+v('bg')+')';
@@ -569,7 +569,7 @@ document.addEventListener('keydown',function(e){if(P&&e.key==='Escape'){e.stopPr
     <div class="msg err" id="l-msg"></div>
   </form>
   <div class="help">Password dimenticata? Chiamaci in ufficio al <a href="tel:+390858941066"><b>085 8941066</b></a> oppure scrivici a <a href="mailto:info@magrinigelati.it"><b>info@magrinigelati.it</b></a>: reimpostiamo il tuo accesso e ti assegniamo una password provvisoria, da cambiare al primo ingresso.</div>
-  <footer class="dati"><b>Magrini R. &amp; Ceci G. snc</b><br>Sede legale: Via Norvegia, 5 - 64026 Roseto degli Abruzzi (TE)<br>P.IVA e C.F. 00257660670<br>Tel. 085&nbsp;8941066 - info@magrinigelati.it<br>PEC magrinigelati@pec.it - www.magrinigelati.it<span>Portale riservato alla rete commerciale</span><a href="https://www.magrinigelati.it/privacy-portali.html" target="_blank" rel="noopener">Informativa privacy</a></footer>
+  <footer class="dati"><b>Magrini R. &amp; Ceci G. snc</b><br>Sede legale: Via Norvegia, 5 - 64026 Roseto degli Abruzzi (TE)<br>P.IVA e C.F. 00257660670<br>Tel. 085&nbsp;8941066 - info@magrinigelati.it<br>PEC magrinigelati@pec.it - www.magrinigelati.it<span>Portale riservato alla rete commerciale</span><a href="https://www.magrinigelati.it/privacy-commerciale.html" target="_blank" rel="noopener">Informativa privacy</a></footer>
 </section>
 
 <!-- CAMBIO PASSWORD -->
@@ -630,7 +630,7 @@ function show(id){['s-login','s-pass','s-app'].forEach(s=>$('#'+s).hidden=s!==id
 let ME=null, S=[], P=[], byId={}, MANT=[], SUBFAM=[];
 // versione del portale: a ogni pubblicazione si aggiorna QUI e nel file versione.txt (stesso testo).
 // Se il telefono ha ancora aperta una copia vecchia, prima di inviare un ordine (o tornando nell'app) si ricarica da solo.
-const APP_VER='2026-12-23g';
+const APP_VER='2026-12-23h';
 async function versioneNuova(){try{const r=await fetch('versione.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return false;const v=(await r.text()).trim();return !!v&&v.length<40&&v!==APP_VER}catch(e){return false}}
 let nascostaDa=0;document.addEventListener('visibilitychange',async()=>{
   if(document.hidden){nascostaDa=Date.now();return}
@@ -997,7 +997,7 @@ function renderMod(v){document.body.classList.add('wide');
 }
 // domanda in un riquadro in basso (le finestre del telefono coprirebbero la cella selezionata)
 // subito dopo l'invio: consiglio di chiamare l'ufficio (in piena stagione) per far stampare l'ordine
-const DATI='<footer class="dati"><b>Magrini R. &amp; Ceci G. snc</b><br>Sede legale: Via Norvegia, 5 - 64026 Roseto degli Abruzzi (TE)<br>P.IVA e C.F. 00257660670<br>Tel. 085&nbsp;8941066 - info@magrinigelati.it<br>PEC magrinigelati@pec.it - www.magrinigelati.it<span>Portale riservato alla rete commerciale</span><a href="https://www.magrinigelati.it/privacy-portali.html" target="_blank" rel="noopener">Informativa privacy</a></footer>';
+const DATI='<footer class="dati"><b>Magrini R. &amp; Ceci G. snc</b><br>Sede legale: Via Norvegia, 5 - 64026 Roseto degli Abruzzi (TE)<br>P.IVA e C.F. 00257660670<br>Tel. 085&nbsp;8941066 - info@magrinigelati.it<br>PEC magrinigelati@pec.it - www.magrinigelati.it<span>Portale riservato alla rete commerciale</span><a href="https://www.magrinigelati.it/privacy-commerciale.html" target="_blank" rel="noopener">Informativa privacy</a></footer>';
 const TEL_UFFICIO='+390858941066',TEL_VEDI='085 8941066';
 function avvisoChiama(ok,mod,o,onMail,onWA){document.querySelectorAll('.callmask').forEach(x=>x.remove());
   const d=document.createElement('div');d.className='callmask';document.body.appendChild(d);const via=()=>d.remove();
